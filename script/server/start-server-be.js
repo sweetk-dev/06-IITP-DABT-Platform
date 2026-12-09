@@ -131,7 +131,7 @@ async function startBackend() {
   
   // PM2로 서버 시작
   console.log('🚀 PM2로 Backend 서버 시작 중...');
-  const startProcess = spawn('pm2', ['start', 'dist/index.js', '--name', config.pm2AppName], {
+  const startProcess = spawn('pm2', ['start', 'dist/server.js', '--name', config.pm2AppName], {
     stdio: 'inherit',
     cwd: config.bePath
   });
