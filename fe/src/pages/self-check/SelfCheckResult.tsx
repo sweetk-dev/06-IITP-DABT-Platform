@@ -33,7 +33,7 @@ import { publicAsset } from '../../utils/publicAsset';
 export function SelfCheckResult() {
   const navigate = useNavigate();
   
-  // localStorage에서 실제 데이터 가져오기
+  // sessionStorage에서 실제 데이터 가져오기
   const [identityInfo, setIdentityInfo] = useState<IdentityResponse | null>(null);
   const [responses, setResponses] = useState<SelfCheckResponse>({});
   const [scores, setScores] = useState<Record<string, number>>({});
@@ -41,14 +41,14 @@ export function SelfCheckResult() {
   // 컴포넌트 마운트 시 데이터 로드 및 점수 계산
   useEffect(() => {
     // 본인 확인 정보 로드
-    const savedUserInfo = localStorage.getItem('selfCheckUserInfo');
+    const savedUserInfo = sessionStorage.getItem('selfCheckUserInfo');
     if (savedUserInfo) {
       const userInfo = JSON.parse(savedUserInfo) as IdentityResponse;
       setIdentityInfo(userInfo);
     }
 
     // 자가진단 응답 로드
-    const savedResponses = localStorage.getItem('selfCheckResponses');
+    const savedResponses = sessionStorage.getItem('selfCheckResponses');
     if (savedResponses) {
       const parsedResponses = JSON.parse(savedResponses) as SelfCheckResponse;
       setResponses(parsedResponses);

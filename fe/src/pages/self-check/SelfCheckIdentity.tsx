@@ -62,7 +62,7 @@ export function SelfCheckIdentity() {
   const handleNext = () => {
     if (isLastQuestion) {
       // 모든 질문이 완료되었으므로 자가진단 질문으로 이동
-      localStorage.setItem('selfCheckUserInfo', JSON.stringify(userResponses));
+      sessionStorage.setItem('selfCheckUserInfo', JSON.stringify(userResponses));
       navigate(ROUTE_PATHS.SELF_CHECK_QUESTIONS);
     } else {
       setCurrentQuestionIndex(prev => prev + 1);

@@ -34,7 +34,7 @@ function showVersionInfo() {
     try {
       const commonPackageJson = require(path.join(config.bePath, 'node_modules/@iitp-dabt-platform/common/package.json'));
       console.log(`   📦 Common: ${commonPackageJson.version}`);
-    } catch (_) {}
+    } catch (_) { console.warn('[ignored]', _ && _.message ? _.message : _); }
     
     // 빌드 정보 확인
     const buildInfoPath = path.join(config.bePath, 'dist/build-info.json');
