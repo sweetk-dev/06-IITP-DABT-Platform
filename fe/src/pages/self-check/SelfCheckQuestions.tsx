@@ -64,14 +64,14 @@ export function SelfCheckQuestions() {
 
   // 모달 핸들러
   const handleExit = () => {
-    localStorage.removeItem('selfCheckUserInfo');
-    localStorage.removeItem('selfCheckResponses');
+    sessionStorage.removeItem('selfCheckUserInfo');
+    sessionStorage.removeItem('selfCheckResponses');
     navigate(ROUTE_PATHS.HOME);
   };
 
   // 컴포넌트 마운트 시 사용자 정보 로드
   useEffect(() => {
-    const savedUserInfo = localStorage.getItem('selfCheckUserInfo');
+    const savedUserInfo = sessionStorage.getItem('selfCheckUserInfo');
     if (savedUserInfo) {
       setUserInfo(JSON.parse(savedUserInfo));
     } else {
@@ -142,7 +142,7 @@ export function SelfCheckQuestions() {
 
       if (isLastQuestion) {
         // 모든 질문 완료 - 결과 페이지로 이동
-        localStorage.setItem('selfCheckResponses', JSON.stringify(newResponses));
+        sessionStorage.setItem('selfCheckResponses', JSON.stringify(newResponses));
         navigate(ROUTE_PATHS.SELF_CHECK_RESULT);
       } else if (isLastQuestionInArea) {
         // 다음 영역의 첫 번째 질문으로 이동
