@@ -61,7 +61,7 @@ export function SelfCheckMore() {
   // 자가진단 관련 API 호출 - immediate=false로 설정
   // 본인 확인 답으로 대상이 아닌 정책을 거른다(v1.3.0). 자가진단을 거치지 않고 들어오면 조건 없이 조회
   const identityFilter = useMemo(
-    () => identityFilterQuery(readSavedIdentity(localStorage.getItem('selfCheckUserInfo'))),
+    () => identityFilterQuery(readSavedIdentity(sessionStorage.getItem('selfCheckUserInfo'))),
     []
   );
   const recommendationsState = useRecommendations({ themes: themesParam, ...identityFilter }, false);

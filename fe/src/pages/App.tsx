@@ -304,9 +304,9 @@ export function shouldResetData(fromPath: string, toPath: string): boolean {
 
 // SelfCheck 데이터 리셋
 export function resetSelfCheckData(): void {
-  localStorage.removeItem('selfCheckUserInfo');
-  localStorage.removeItem('selfCheckResponses');
-  localStorage.removeItem('selfCheckResults');
+  sessionStorage.removeItem('selfCheckUserInfo');
+  sessionStorage.removeItem('selfCheckResponses');
+  sessionStorage.removeItem('selfCheckResults');
 }
 
 // 라우트 변경 시 데이터 리셋 처리
