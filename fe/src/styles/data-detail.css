@@ -186,6 +186,28 @@
   border: 0;
 }
 
+.data-visual-empty {
+  margin: 0;
+  padding: 24px;
+  border-radius: 12px;
+  background: #f9fbfc;
+  font-size: 16px;
+  line-height: 1.6;
+  color: var(--color-text-secondary);
+  word-break: keep-all;
+}
+
+/* 없는 데이터·불러오기 실패 안내 */
+.data-detail-unavailable {
+  padding: 40px 0 96px;
+}
+.data-detail-unavailable-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 24px;
+}
+
 /* Open API 센터 버튼 */
 .open-api-section {
   margin: 32px 0 64px;

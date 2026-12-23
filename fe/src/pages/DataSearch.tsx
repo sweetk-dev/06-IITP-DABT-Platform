@@ -1,11 +1,11 @@
-import { useSearchParams, useNavigate } from 'react-router-dom';
-import { getDataListPath, getDataDetailPath } from './App';
+import { Link, useSearchParams, useNavigate } from 'react-router-dom';
+import { ROUTE_PATHS, getDataListPath, getDataDetailPath, getDataSearchPath } from './App';
 import { Layout } from '../components/layout/Layout';
 import { Sidebar } from '../components/ui/Sidebar';
 import { FilterSection } from '../components/ui/FilterSection';
 import { FilterOption } from '../components/ui/FilterOption';
 import { Table, TableHeader, TableBodyWithState, TableColumn, DataItemRow } from '../components/ui/Table';
-import { THEME_CONSTANTS, DATA_TYPE_CONSTANTS, formatCount, type ThemeCode, type DataTypeCode, DATA_SEARCH_DEFAULTS } from '@iitp-dabt-platform/common';
+import { THEME_CONSTANTS, DATA_TYPE_CONSTANTS, formatCount, type ThemeCode, type DataTypeCode, DATA_SEARCH_DEFAULTS, PAGINATION_CONSTANTS, SUGGESTED_SEARCH_WORDS, expandSearchTerms, getRelatedSearchTerms } from '@iitp-dabt-platform/common';
 import { useDataSearch } from '../api/hooks';
 import { escapeRegExp } from '../utils/format';
 
@@ -24,7 +24,8 @@ export function DataSearch() {
   const searchState = useDataSearch({
     q: searchTerm,
     page: DATA_SEARCH_DEFAULTS.PAGE,
-    pageSize: DATA_SEARCH_DEFAULTS.PAGE_SIZE
+    // 이 화면에는 쪽 넘기기가 없으므로 한 번에 받을 수 있는 최대 건수로 요청한다
+    pageSize: PAGINATION_CONSTANTS.MAX_PAGE_SIZE
   });
 
   // 검색어 강조 함수
@@ -34,9 +35,11 @@ export function DataSearch() {
   //    split 결과의 홀수 번째(캡처 그룹) 조각을 강조하는 방식으로 변경
   //  - 강조 글자색을 대비 4.5:1 이상 토큰으로(.search-highlight), <mark> 대신 span(배경색 디자인 유지)
   const highlightSearchTerm = (text: string, term: string) => {
-    if (!term) return text;
+    // 입력한 말과 함께 찾은 비슷한 말을 모두 강조한다. 긴 말부터 맞춰 부분만 강조되는 것을 막는다
+    const terms = expandSearchTerms(term).flat().sort((a, b) => b.length - a.length);
+    if (terms.length === 0) return text;
     
-    const regex = new RegExp(`(${escapeRegExp(term)})`, 'gi');
+    const regex = new RegExp(`(${terms.map(escapeRegExp).join('|')})`, 'gi');
     const parts = text.split(regex);
     
     return parts.map((part, index) => 
@@ -57,6 +60,9 @@ export function DataSearch() {
   const handleTypeClick = (type: DataTypeCode) => {
     navigate(getDataListPath({ type }));
   };
+
+  const relatedTerms = getRelatedSearchTerms(searchTerm);
+  const isEmptyResult = Boolean(searchTerm) && !searchState.loading && !searchState.error && searchState.data?.total === 0;
 
   const pageTitle = searchTerm ? `'${searchTerm}' 검색 결과` : '전체 데이터';
 
@@ -107,7 +113,10 @@ export function DataSearch() {
             <div id="data-search-page-description" className="page-description">
               {searchTerm ? (
                 <>
-                  데이터명에 '<span className="search-highlight">{searchTerm}</span>' 키워드를 포함하는 데이터 검색 결과입니다.
+                  데이터명과 키워드에서 '<span className="search-highlight">{searchTerm}</span>' 관련 데이터를 찾은 결과입니다.
+                  {relatedTerms.length > 0 && (
+                    <span className="search-related">함께 찾은 말: {relatedTerms.join(', ')}</span>
+                  )}
                 </>
               ) : (
                 '모든 데이터를 확인할 수 있습니다.'
@@ -148,6 +157,21 @@ export function DataSearch() {
               )}
             />
           </Table>
+
+          {/* 결과가 없을 때 — 다른 검색어와 전체 목록으로 가는 길을 준다 */}
+          {isEmptyResult && (
+            <section id="data-search-suggest" className="search-suggest" aria-labelledby="data-search-suggest-title">
+              <h2 id="data-search-suggest-title" className="search-suggest-title">이렇게 찾아보세요</h2>
+              <ul className="search-suggest-list">
+                {SUGGESTED_SEARCH_WORDS.filter((word) => word !== searchTerm).map((word) => (
+                  <li key={word}>
+                    <Link className="search-suggest-link" to={getDataSearchPath({ q: word })}>{word}</Link>
+                  </li>
+                ))}
+              </ul>
+              <Link className="search-suggest-all" to={ROUTE_PATHS.DATA_LIST}>전체 데이터 목록 보기</Link>
+            </section>
+          )}
         </div>
       </div>
     </Layout>

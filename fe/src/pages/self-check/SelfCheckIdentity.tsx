@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { ROUTE_PATHS } from '../App';
+import { ROUTE_PATHS, resetSelfCheckData } from '../App';
 import { SelfCheckLayout, SelfCheckProgress, SelfCheckNavigation, SelfCheckContainer, SelfCheckRadioGroup } from '../../components/self-check';
 import { Modal } from '../../components/ui/Modal';
-import { IDENTITY_QUESTIONS, SELF_CHECK_CONSTANTS, getAreaName, type IdentityQuestionType, type IdentityResponse } from '@iitp-dabt-platform/common';
+import { IDENTITY_QUESTIONS, SELF_CHECK_CONSTANTS, SELF_CHECK_STORAGE_KEYS, getAreaName, restoreIdentityProgress, type IdentityQuestionType, type IdentityResponse } from '@iitp-dabt-platform/common';
 
 /**
  * 자가진단 본인 확인(4문항) 화면.
@@ -18,13 +18,25 @@ export function SelfCheckIdentity() {
   const questionTitleRef = useRef<HTMLHeadingElement>(null);
   const hasNavigatedRef = useRef(false);
   const [showExitModal, setShowExitModal] = useState(false);
-  const [currentQuestionIndex, setCurrentQuestionIndex] = useState(0);
-  const [userResponses, setUserResponses] = useState<Partial<IdentityResponse>>({});
+  // 새로고침해도 이어서 답할 수 있도록 저장된 진행 상태에서 시작한다 (v1.5.0)
+  const [savedProgress] = useState(() =>
+    restoreIdentityProgress(sessionStorage.getItem(SELF_CHECK_STORAGE_KEYS.IDENTITY_PROGRESS))
+  );
+  const [currentQuestionIndex, setCurrentQuestionIndex] = useState(savedProgress.questionIndex);
+  const [userResponses, setUserResponses] = useState<Partial<IdentityResponse>>(savedProgress.responses);
 
   // 현재 질문 정보
   const currentQuestion = IDENTITY_QUESTIONS[currentQuestionIndex];
   const isFirstQuestion = currentQuestionIndex === 0;
   const isLastQuestion = currentQuestionIndex === IDENTITY_QUESTIONS.length - 1;
+
+  // 답하거나 문항을 옮길 때마다 진행 상태 저장
+  useEffect(() => {
+    sessionStorage.setItem(
+      SELF_CHECK_STORAGE_KEYS.IDENTITY_PROGRESS,
+      JSON.stringify({ questionIndex: currentQuestionIndex, responses: userResponses })
+    );
+  }, [currentQuestionIndex, userResponses]);
 
   // [2026-10 접근성] 문항 전환 시 새 문항 제목으로 초점 이동 (첫 진입 제외)
   useEffect(() => {
@@ -71,6 +83,7 @@ export function SelfCheckIdentity() {
 
   // 종료 처리
   const handleExit = () => {
+    resetSelfCheckData();
     navigate(ROUTE_PATHS.HOME);
   };
 

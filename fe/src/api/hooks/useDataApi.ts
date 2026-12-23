@@ -387,7 +387,8 @@ export function useDataDetail(id: number, immediate: boolean = true) {
       setState(prev => ({ 
         ...prev, 
         loading: false, 
-        error: error instanceof Error ? error.message : 'Unknown error' 
+        error: error instanceof Error ? error.message : 'Unknown error',
+        errorStatus: (error as any)?.statusCode
       }));
       setHasExecuted(true);
     }

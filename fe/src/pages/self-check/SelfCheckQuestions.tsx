@@ -1,13 +1,15 @@
 import { useNavigate } from 'react-router-dom';
-import { ROUTE_PATHS } from '../App';
+import { ROUTE_PATHS, resetSelfCheckData } from '../App';
 import { useEffect, useRef, useState } from 'react';
 import { SelfCheckLayout, SelfCheckProgress, SelfCheckContainer, SelfCheckRadioGroup } from '../../components/self-check';
 import { Modal } from '../../components/ui/Modal';
 import { 
   SELF_CHECK_QUESTIONS, 
   SELF_CHECK_CONSTANTS, 
+  SELF_CHECK_AREA_ORDER,
+  SELF_CHECK_STORAGE_KEYS,
   getAreaName, 
-  type SelfCheckAreaType,
+  restoreSelfCheckProgress,
   type SelfCheckResponse 
 } from '@iitp-dabt-platform/common';
 
@@ -45,18 +47,22 @@ export function SelfCheckQuestions() {
   // 첫 렌더에는 초점을 옮기지 않기 위한 표시 (화면 진입 직후 건너뛰기 링크 등 기본 초점 흐름 유지)
   const hasNavigatedRef = useRef(false);
   const [userInfo, setUserInfo] = useState<any>(null);
-  const [currentAreaIndex, setCurrentAreaIndex] = useState(0);
-  const [currentQuestionIndex, setCurrentQuestionIndex] = useState(0);
-  const [responses, setResponses] = useState<SelfCheckResponse>({});
-  const [selectedValue, setSelectedValue] = useState<number | null>(null);
+  // 새로고침해도 풀던 문항으로 돌아오도록 저장된 진행 상태에서 시작한다 (v1.5.0)
+  const [savedProgress] = useState(() =>
+    restoreSelfCheckProgress(sessionStorage.getItem(SELF_CHECK_STORAGE_KEYS.QUESTIONS_PROGRESS))
+  );
+  const [currentAreaIndex, setCurrentAreaIndex] = useState(savedProgress.areaIndex);
+  const [currentQuestionIndex, setCurrentQuestionIndex] = useState(savedProgress.questionIndex);
+  const [responses, setResponses] = useState<SelfCheckResponse>(savedProgress.responses);
   const [showExitModal, setShowExitModal] = useState(false);
 
   // 현재 영역과 질문 정보
-  const areas: SelfCheckAreaType[] = ['phys', 'emo', 'econ', 'soc'];
+  const areas = SELF_CHECK_AREA_ORDER;
   const currentArea = areas[currentAreaIndex];
   const currentAreaQuestions = SELF_CHECK_QUESTIONS[currentArea];
   const currentQuestion = currentAreaQuestions[currentQuestionIndex];
   const currentQuestionId = currentQuestion.id;
+  const selectedValue = responses[currentQuestionId] ?? null;
   
   const isFirstQuestion = currentAreaIndex === 0 && currentQuestionIndex === 0;
   const isLastQuestion = currentAreaIndex === areas.length - 1 && currentQuestionIndex === currentAreaQuestions.length - 1;
@@ -64,8 +70,7 @@ export function SelfCheckQuestions() {
 
   // 모달 핸들러
   const handleExit = () => {
-    sessionStorage.removeItem('selfCheckUserInfo');
-    sessionStorage.removeItem('selfCheckResponses');
+    resetSelfCheckData();
     navigate(ROUTE_PATHS.HOME);
   };
 
@@ -79,11 +84,14 @@ export function SelfCheckQuestions() {
     }
   }, [navigate]);
 
-  // 현재 질문의 응답 로드
+  // 답하거나 문항을 옮길 때마다 진행 상태 저장. 본인 확인을 거치지 않은 접근에는 저장하지 않는다
   useEffect(() => {
-    const currentResponse = responses[currentQuestionId];
-    setSelectedValue(currentResponse || null);
-  }, [currentQuestionId, responses]);
+    if (!userInfo) return;
+    sessionStorage.setItem(
+      SELF_CHECK_STORAGE_KEYS.QUESTIONS_PROGRESS,
+      JSON.stringify({ areaIndex: currentAreaIndex, questionIndex: currentQuestionIndex, responses })
+    );
+  }, [userInfo, currentAreaIndex, currentQuestionIndex, responses]);
 
   // [2026-10 접근성] 문항이 바뀌면 새 문항 제목으로 초점 이동 (첫 진입 시에는 이동하지 않음)
   useEffect(() => {
@@ -133,16 +141,9 @@ export function SelfCheckQuestions() {
   // 다음 버튼 처리
   const handleNext = () => {
     if (selectedValue !== null) {
-      // 현재 응답 저장
-      const newResponses = {
-        ...responses,
-        [currentQuestionId]: selectedValue
-      };
-      setResponses(newResponses);
-
       if (isLastQuestion) {
         // 모든 질문 완료 - 결과 페이지로 이동
-        sessionStorage.setItem('selfCheckResponses', JSON.stringify(newResponses));
+        sessionStorage.setItem('selfCheckResponses', JSON.stringify(responses));
         navigate(ROUTE_PATHS.SELF_CHECK_RESULT);
       } else if (isLastQuestionInArea) {
         // 다음 영역의 첫 번째 질문으로 이동
@@ -218,7 +219,7 @@ export function SelfCheckQuestions() {
             idPrefix={`self-check-${currentQuestionId}`}
             labelledBy="self-check-question-title"
             value={selectedValue}
-            onChange={(value) => setSelectedValue(value)}
+            onChange={(value) => setResponses(prev => ({ ...prev, [currentQuestionId]: value }))}
             options={SCALE_OPTIONS}
           />
           <span className="sc-scale-label sc-scale-label--max" aria-hidden="true">매우 그렇다</span>

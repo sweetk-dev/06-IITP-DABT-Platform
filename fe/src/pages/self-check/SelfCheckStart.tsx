@@ -1,5 +1,6 @@
+import { useEffect } from 'react';
 import { Link } from 'react-router-dom';
-import { ROUTE_PATHS } from '../App';
+import { ROUTE_PATHS, resetSelfCheckData } from '../App';
 import { SelfCheckLayout, SelfCheckContainer } from '../../components/self-check';
 import { SELF_CHECK_CONSTANTS } from '@iitp-dabt-platform/common';
 
@@ -13,6 +14,11 @@ import { SELF_CHECK_CONSTANTS } from '@iitp-dabt-platform/common';
  *  - 강조 글자(#0090ff) → 대비 확보 토큰(.sc-highlight), h1 안의 div(문법 오류) → fragment
  */
 export function SelfCheckStart() {
+  // 주소로 바로 들어오거나 새로고침한 경우에도 이전 답을 지우고 처음부터 시작한다
+  useEffect(() => {
+    resetSelfCheckData();
+  }, []);
+
   // Constants에서 계산된 값들
   const totalQuestions = SELF_CHECK_CONSTANTS.TOTAL_QUESTIONS.SELF_CHECK;
   const totalTimeMinutes = Math.round((totalQuestions * SELF_CHECK_CONSTANTS.TIME_PER_QUESTION) / 60);
