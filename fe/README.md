@@ -25,6 +25,7 @@ fe/src/
 │   │   └── commonService.ts      # 공통 API 서비스
 │   └── hooks/                    # API 관련 훅들 (common 타입 활용)
 │       ├── index.ts
+│       ├── useQuery.ts           # 조회 공통 훅 (조건이 바뀌면 다시 조회)
 │       ├── useDataApi.ts         # 데이터 API 훅들
 │       ├── useSelfCheckApi.ts    # 자가진단 API 훅들
 │       └── useCommonApi.ts       # 공통 API 훅들
@@ -39,9 +40,8 @@ fe/src/
 ├── pages/                        # 페이지 컴포넌트
 │   ├── App.tsx                   # 메인 앱 컴포넌트
 │   ├── Home.tsx                  # 홈 페이지
-│   ├── DataList.tsx              # 데이터 목록 페이지
+│   ├── DataList.tsx              # 데이터 찾기 (목록과 검색)
 │   ├── DataDetail.tsx            # 데이터 상세 페이지
-│   ├── DataSearch.tsx            # 데이터 검색 페이지
 │   ├── Info.tsx                  # 정보 페이지
 │   └── self-check/               # 자가진단 관련 페이지
 │       ├── SelfCheckStart.tsx
@@ -49,10 +49,9 @@ fe/src/
 │       ├── SelfCheckQuestions.tsx
 │       ├── SelfCheckResult.tsx
 │       └── SelfCheckMore.tsx
-├── styles/                       # 스타일 파일
-│   ├── globals.css               # 전역 스타일
-│   ├── components.css            # 컴포넌트 스타일
-│   └── data-pages.css            # 데이터 페이지 스타일
+├── styles/
+│   └── hub.css                   # 화면 전체 스타일 (색·글자·부품 규칙)
+├── routes.ts                     # 화면 주소와 다른 서비스 주소
 ├── types/                        # 타입 정의
 │   └── common.ts                 # 공통 타입
 ├── config/                       # 설정 파일 (통합됨)
@@ -102,15 +101,15 @@ import { useLatestData, useThemeCounts, useDataSearch } from '../api/hooks';
 
 function MyComponent() {
   // 최신 데이터 조회 (common 패키지의 DataLatestQuery 타입 사용)
-  const { data: latestData, loading, error } = useLatestData({ limit: 6 });
+  const { data: latestData, loading, error } = useLatestData(6);
   
   // 테마별 건수 조회 (common 패키지의 DataThemeCountsRes 타입 사용)
   const { data: themeCounts } = useThemeCounts();
   
   // 데이터 검색 (common 패키지의 DataSearchQuery 타입 사용)
-  const { data: searchResults, execute: search } = useDataSearch({
+  const { data: searchResults, refetch } = useDataSearch({
     q: '장애인',
-    themes: 'phy,emo',
+    themes: 'phys,emo',
     page: 1,
     pageSize: 20
   });
@@ -144,7 +143,7 @@ async function handleApiCall() {
     
     // 자가진단 서비스 사용 (common 패키지의 타입 활용)
     const policies = await selfCheckService.getPolicies({
-      themes: 'phy,emo',
+      themes: 'phys,emo',
       page: 1,
       pageSize: 10
     });
@@ -188,13 +187,13 @@ function SelfCheckComponent() {
     gender: 'male',
     disLevel: 'mild',
     ageCond: 'adult',
-    themes: 'phy,emo',
+    themes: 'phys,emo',
     limit: 3
   });
   
   // 정책 목록 조회
   const { data: policies } = usePolicies({
-    themes: 'phy,emo',
+    themes: 'phys,emo',
     page: 1,
     pageSize: 10
   });
@@ -315,7 +314,6 @@ vi .env
 # VITE_API_TIMEOUT=10000
 # VITE_EMPLOYMENT_SITE_URL=https://www.ablejob.co.kr/
 # VITE_OPEN_API_CENTER_URL=http://<SERVER_HOST>/adm/
-# VITE_OPEN_API_CENTER_ABOUT_URL=http://<SERVER_HOST>/adm/about
 ```
 
 #### 프로덕션 빌드
@@ -331,7 +329,6 @@ vi .env
 # env.sample에 프로덕션 빌드용 설정이 기본값으로 되어 있음 (기본: /hub)
 # 필요 시 서버 주소만 수정:
 # VITE_OPEN_API_CENTER_URL=http://실제서버주소/adm/
-# VITE_OPEN_API_CENTER_ABOUT_URL=http://실제서버주소/adm/about
 ```
 
 또는 **shell 환경변수로 export**도 가능:
@@ -344,7 +341,6 @@ export VITE_API_BASE_URL=/hub
 export VITE_API_TIMEOUT=10000
 export VITE_EMPLOYMENT_SITE_URL=https://www.ablejob.co.kr/
 export VITE_OPEN_API_CENTER_URL=http://실제서버주소/adm/
-export VITE_OPEN_API_CENTER_ABOUT_URL=http://실제서버주소/adm/about
 
 # 빌드 실행
 npm run build
@@ -356,7 +352,7 @@ npm run build
 - ❌ 실행 서버(프로덕션)의 FE 디렉토리에는 `.env` 불필요 (이미 빌드된 정적 파일)
 - ✅ Vite가 빌드 시 환경변수를 코드에 하드코딩하므로 런타임 변경 불가
 - 🔧 `VITE_API_BASE_URL=/hub` (not `/hub/api`) - FE 코드가 `/api/v1/...`을 자동으로 추가
-- 🔧 하위 경로 배포(`VITE_BASE=/hub/` 등): 라우터 기준 경로(`BrowserRouter basename`)와 public 폴더 이미지 경로가 `VITE_BASE` 를 따른다. TSX 에서 public 파일(`/chat.png`, `url(/info_back.png)` 등)을 참조할 때는 문자열을 직접 쓰지 말고 `publicAsset('/chat.png')`(`src/utils/publicAsset.ts`)로 감싼다. Vite 는 index.html·CSS 안의 경로에만 base 를 자동으로 붙이기 때문이다
+- 🔧 하위 경로 배포(`VITE_BASE=/hub/` 등): 라우터 기준 경로(`BrowserRouter basename`)와 public 폴더 이미지 경로가 `VITE_BASE` 를 따른다. TSX 에서 public 파일(`/walk-a.png` 등)을 참조할 때는 문자열을 직접 쓰지 말고 `publicAsset('/walk-a.png')`(`src/utils/publicAsset.ts`)로 감싼다. Vite 는 index.html·CSS 안의 경로에만 base 를 자동으로 붙이기 때문이다
 
 #### 환경변수 목록
 
@@ -366,10 +362,11 @@ npm run build
 | `VITE_BASE` | 베이스 경로 | `/` | `/` | `/hub/` | vite.config.ts |
 | `VITE_API_BASE_URL` | API 베이스 URL | `http://localhost:33000` | `http://서버` | `/hub` | api/client.ts |
 | `VITE_API_TIMEOUT` | API 타임아웃 (ms) | `10000` | `10000` | `10000` | api/client.ts |
-| `VITE_API_DATA_PREVIEW_LIMIT` | 데이터 미리보기 제한 | `10` | `10` | `10` | (향후 사용) |
-| `VITE_EMPLOYMENT_SITE_URL` | 구인구직 사이트 URL | `https://www.ablejob.co.kr/` | `https://www.ablejob.co.kr/` | `https://www.ablejob.co.kr/` | Home.tsx |
-| `VITE_OPEN_API_CENTER_URL` | Open API 센터 URL | `http://<SERVER_HOST>/adm/` | `http://서버/admin/` | `http://서버/adm/` | DataDetail.tsx |
-| `VITE_OPEN_API_CENTER_ABOUT_URL` | Open API 센터 소개 | `http://<SERVER_HOST>/adm/about` | `http://서버/admin/about` | `http://서버/adm/about` | DataDetail.tsx (Modal helpText) |
+| `VITE_API_DATA_PREVIEW_LIMIT` | 상세 화면이 불러오는 행 수. 막대그래프는 이 수보다 적게 와서 전체를 받은 것이 확실할 때만 그린다 | `100` | `100` | `100` | api/hooks/useDataApi.ts |
+| `VITE_EMPLOYMENT_SITE_URL` | 구인구직 사이트 URL | `https://www.ablejob.co.kr/` | `https://www.ablejob.co.kr/` | `https://www.ablejob.co.kr/` | routes.ts |
+| `VITE_OPEN_API_CENTER_URL` | Open API 센터 URL | `http://<SERVER_HOST>/adm/` | `http://서버/admin/` | `http://서버/adm/` | routes.ts |
+| `VITE_POLICY_ASSISTANT_URL` | 정책상담 주소. 비우면 홈에서 숨김 | (비움) | (비움) | 서비스 주소 | routes.ts |
+| `VITE_ROUTE_GUIDE_URL` | 길안내 주소. 비우면 홈에서 숨김 | (비움) | (비움) | 서비스 주소 | routes.ts |
 
 ### API 설정
 

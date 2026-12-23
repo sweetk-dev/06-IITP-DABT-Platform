@@ -27,6 +27,8 @@ const API_TIMEOUT = parseInt(import.meta.env.VITE_API_TIMEOUT || '10000');
 export interface ApiCallOptions {
   /** 화면이 직접 안내하므로 전역 오류 알림을 띄우지 않을 HTTP 상태 코드 */
   silentStatuses?: number[];
+  /** 불러오지 못한 구역 안에서 직접 안내하는 화면용. 전역 오류 알림을 아예 띄우지 않는다 */
+  silent?: boolean;
 }
 
 export class ApiClient {
@@ -95,7 +97,7 @@ export class ApiClient {
       clearTimeout(timeoutId);
       
       if (!response.ok) {
-        if (!options?.silentStatuses?.includes(response.status)) {
+        if (!options?.silent && !options?.silentStatuses?.includes(response.status)) {
           await this.handleHttpError(response);
         }
         // 이미 에러 핸들러에서 처리했으므로 silent error throw
@@ -112,11 +114,11 @@ export class ApiClient {
       // 타임아웃 에러 처리
       if (error instanceof Error && error.name === 'AbortError') {
         const timeoutError = new Error('요청 시간이 초과되었습니다.');
-        this.handleError(timeoutError);
+        if (!options?.silent) this.handleError(timeoutError);
         throw timeoutError;
       }
       // 이미 처리된 에러가 아닌 경우에만 에러 핸들러 호출
-      if (!(error as any).isHandled) {
+      if (!options?.silent && !(error as any).isHandled) {
         this.handleError(error);
       }
       throw error;

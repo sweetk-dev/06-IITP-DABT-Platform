@@ -543,7 +543,6 @@ VITE_API_TIMEOUT=10000
 VITE_API_DATA_PREVIEW_LIMIT=10
 VITE_EMPLOYMENT_SITE_URL=https://www.ablejob.co.kr/
 VITE_OPEN_API_CENTER_URL=http://your-server-ip/admin/
-VITE_OPEN_API_CENTER_ABOUT_URL=http://your-server-ip/admin/about
 ```
 
 **중요 설정 설명:**
@@ -562,7 +561,6 @@ export VITE_API_TIMEOUT=10000
 export VITE_API_DATA_PREVIEW_LIMIT=10
 export VITE_EMPLOYMENT_SITE_URL=https://www.ablejob.co.kr/
 export VITE_OPEN_API_CENTER_URL=http://your-server-ip/admin/
-export VITE_OPEN_API_CENTER_ABOUT_URL=http://your-server-ip/admin/about
 ```
 
 #### 1.4.3 빌드 스크립트 환경변수 (선택사항)
@@ -1222,7 +1220,6 @@ VITE_API_TIMEOUT=10000
 VITE_API_DATA_PREVIEW_LIMIT=10
 VITE_EMPLOYMENT_SITE_URL=https://www.ablejob.co.kr/
 VITE_OPEN_API_CENTER_URL=http://실행서버IP/admin/
-VITE_OPEN_API_CENTER_ABOUT_URL=http://실행서버IP/admin/about
 ```
 
 **빌드 스크립트 환경변수:**

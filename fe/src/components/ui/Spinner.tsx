@@ -1,11 +1,3 @@
-export function Spinner({ id }: { id?: string }) {
-  return (
-    <div id={id} className="spinner" aria-label="loading">
-      <div className="spinner-dot" />
-      <div className="spinner-dot" />
-      <div className="spinner-dot" />
-    </div>
-  );
+export function Loading({ children = '불러오는 중입니다.' }: { children?: string }) {
+  return <p className="loading" role="status">{children}</p>;
 }
-
-
