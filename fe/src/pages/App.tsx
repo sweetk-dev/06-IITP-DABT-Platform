@@ -4,7 +4,7 @@ import { Spinner } from '../components/ui/Spinner';
 import { ErrorAlert } from '../components/ui/ErrorAlert';
 import { useRouteChange } from '../hooks/useRouteChange';
 import { useErrorHandler } from '../hooks/useErrorHandler';
-import { THEME_CONSTANTS, DATA_TYPE_CONSTANTS, type ThemeCode, type DataTypeCode } from '@iitp-dabt-platform/common';
+import { THEME_CONSTANTS, DATA_TYPE_CONSTANTS, SELF_CHECK_STORAGE_KEYS, type ThemeCode, type DataTypeCode } from '@iitp-dabt-platform/common';
 
 // Lazy load pages for better performance - 중앙 집중식 관리
 const LAZY_COMPONENTS = {
@@ -307,6 +307,7 @@ export function resetSelfCheckData(): void {
   sessionStorage.removeItem('selfCheckUserInfo');
   sessionStorage.removeItem('selfCheckResponses');
   sessionStorage.removeItem('selfCheckResults');
+  Object.values(SELF_CHECK_STORAGE_KEYS).forEach((key) => sessionStorage.removeItem(key));
 }
 
 // 라우트 변경 시 데이터 리셋 처리

@@ -94,14 +94,14 @@ export class DataService {
    * 데이터 상세 정보 조회
    */
   async getDataDetail(id: number): Promise<DataDetailRes> {
-    return apiClient.get(`GET ${FULL_API_URLS.DATA.DETAIL(id)}`);
+    return apiClient.get(`GET ${FULL_API_URLS.DATA.DETAIL(id)}`, undefined, { silentStatuses: [404] });
   }
 
   /**
    * 데이터 미리보기 조회
    */
   async getDataPreview(id: number, query: DataPreviewQuery = {}): Promise<DataPreviewRes> {
-    return apiClient.get(`GET ${FULL_API_URLS.DATA.PREVIEW(id)}`, { query });
+    return apiClient.get(`GET ${FULL_API_URLS.DATA.PREVIEW(id)}`, { query }, { silentStatuses: [404] });
   }
 }
 

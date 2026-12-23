@@ -183,6 +183,14 @@ GET /api/v1/data/counts/themes
 ```http
 GET /api/v1/data/search?q=검색어&themes=phy,emo&types=basic,poi&page=0&pageSize=20&sort=recent
 ```
+- `q`: 데이터명과 키워드에서 찾는다. 일상어는 비슷한 말로 넓히고(예: 휠체어, 일자리), 공백으로 나눈 낱말은 모두 맞아야 한다(v1.5.0)
+
+#### 데이터 상세
+```http
+GET /api/v1/data/{id}
+```
+- 없는 번호는 404, 숫자가 아닌 번호는 400
+- `visual_url`: 전용 차트가 있는 데이터에만 내려준다(v1.5.0)
 
 ### 자가진단 API
 

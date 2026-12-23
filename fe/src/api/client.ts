@@ -24,6 +24,11 @@ const API_TIMEOUT = parseInt(import.meta.env.VITE_API_TIMEOUT || '10000');
 // API 클라이언트 클래스
 // ============================================================================
 
+export interface ApiCallOptions {
+  /** 화면이 직접 안내하므로 전역 오류 알림을 띄우지 않을 HTTP 상태 코드 */
+  silentStatuses?: number[];
+}
+
 export class ApiClient {
   private baseUrl: string;
 
@@ -41,7 +46,8 @@ export class ApiClient {
       body?: ExtractBodyType<T>;
       params?: ExtractParamsType<T>;
       query?: ExtractQueryType<T>;
-    }
+    },
+    options?: ApiCallOptions
   ): Promise<ExtractResType<T>> {
     const [method, path] = String(url).split(' ');
     let fullUrl = `${this.baseUrl}${path}`;
@@ -67,7 +73,7 @@ export class ApiClient {
       }
     }
     
-    const options: RequestInit = {
+    const init: RequestInit = {
       method,
       headers: {
         'Content-Type': 'application/json',
@@ -76,23 +82,26 @@ export class ApiClient {
     
     // 요청 본문 추가
     if (request?.body && method !== 'GET') {
-      options.body = JSON.stringify(request.body);
+      init.body = JSON.stringify(request.body);
     }
     
     // Timeout 설정
     const controller = new AbortController();
     const timeoutId = setTimeout(() => controller.abort(), API_TIMEOUT);
-    options.signal = controller.signal;
+    init.signal = controller.signal;
     
     try {
-      const response = await fetch(fullUrl, options);
+      const response = await fetch(fullUrl, init);
       clearTimeout(timeoutId);
       
       if (!response.ok) {
-        await this.handleHttpError(response);
+        if (!options?.silentStatuses?.includes(response.status)) {
+          await this.handleHttpError(response);
+        }
         // 이미 에러 핸들러에서 처리했으므로 silent error throw
         const handledError = new Error('API_ERROR_HANDLED');
         (handledError as any).isHandled = true;
+        (handledError as any).statusCode = response.status;
         throw handledError;
       }
       
@@ -122,9 +131,10 @@ export class ApiClient {
     request?: {
       params?: ExtractParamsType<T>;
       query?: ExtractQueryType<T>;
-    }
+    },
+    options?: ApiCallOptions
   ): Promise<ExtractResType<T>> {
-    return this.call(url, request);
+    return this.call(url, request, options);
   }
 
   /**

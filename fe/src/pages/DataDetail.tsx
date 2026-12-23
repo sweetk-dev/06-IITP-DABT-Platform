@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react';
-import { useParams } from 'react-router-dom';
+import { Link, useParams } from 'react-router-dom';
 import { ROUTE_PATHS } from './App';
 import { Layout } from '../components/layout/Layout';
 import { Modal } from '../components/ui/Modal';
@@ -61,7 +61,7 @@ function formatPreviewCell(key: string, value: unknown, isBasicType: boolean): s
  *  3) 시각화(Metabase) 임베드: 기존 "차트보기 → 확인 모달 → 새 창(데이터와 무관한 단일 URL)" 대신
  *     이 데이터에 맞는 공개 대시보드를 화면 안 <iframe> 으로 보여 준다.
  *     - 대시보드 주소는 BE 상세 응답의 visual_url (sys_tbl_id → 대시보드 매핑, be/src/config/visualDashboards.json)
- *     - visual_url 이 없으면(구버전 BE 등) 기존 환경변수 VITE_VISUAL_TOOL 로 대체
+ *     - visual_url 이 없으면(전용 대시보드가 없는 데이터) 차트 준비 중 안내를 보여 준다 (v1.5.0)
  *     - "차트보기" 버튼은 이제 아래 시각화 구역으로 스크롤 + 초점 이동
  *     - "새 창으로 크게 보기" 링크 제공
  *  4) 숫자 표시: 미리보기의 "616.000" 같은 값을 "616" 으로 (formatPreviewCell)
@@ -79,21 +79,23 @@ export function DataDetail() {
   // ============================================================================
 
   // 데이터 상세 정보 조회
-  const dataDetailState = useDataDetail(id ? parseInt(id) : 0);
+  // 숫자가 아닌 번호는 조회하지 않고 "없는 데이터" 로 안내한다
+  const dataId = id && /^\d+$/.test(id) ? Number(id) : 0;
+  const dataDetailState = useDataDetail(dataId);
 
   // 데이터 미리보기 조회
-  const dataPreviewState = useDataPreview(id ? parseInt(id) : 0);
+  const dataPreviewState = useDataPreview(dataId);
 
   const detailData = dataDetailState.data;
+  const isNotFound = !dataId || dataDetailState.errorStatus === 404;
+  const isUnavailable = isNotFound || Boolean(dataDetailState.error);
+  const isLoading = !isUnavailable && !detailData;
 
   // 키워드를 배열로 변환 (common 패키지의 parseKeywords 사용)
   const keywords = parseKeywords(detailData?.data_keywords);
 
-  // 시각화 대시보드 주소: BE 가 데이터별로 계산한 visual_url 우선, 없으면 빌드 환경변수(기존 단일 링크)
-  // (상세 정보가 오기 전에는 계산하지 않음 — 기본 주소로 먼저 그렸다가 바뀌며 iframe 을 두 번 불러오는 것 방지)
-  const visualUrl: string | undefined = detailData
-    ? (detailData.visual_url || import.meta.env.VITE_VISUAL_TOOL || undefined)
-    : undefined;
+  // 시각화 대시보드 주소: BE 가 데이터별로 계산한 visual_url. 전용 대시보드가 없는 데이터에는 오지 않는다.
+  const visualUrl: string | undefined = detailData?.visual_url || undefined;
 
   // 커스텀 브레드크럼 생성 (데이터 유형 기반)
   const customBreadcrumbItems = [
@@ -107,7 +109,7 @@ export function DataDetail() {
       }
     ] : []),
     {
-      label: detailData?.title || '데이터 상세',
+      label: isNotFound ? '없는 데이터' : detailData?.title || '데이터 상세',
       active: true
     }
   ];
@@ -167,22 +169,45 @@ export function DataDetail() {
     { label: '이용 허락 범위', value: detailData?.data_usage_scope || '-' }
   ];
 
-  const pageTitle = dataDetailState.loading
+  const pageTitle = isLoading
     ? undefined
-    : dataDetailState.error ? '데이터를 불러올 수 없습니다' : (detailData?.title || '데이터 상세');
+    : isNotFound ? '데이터를 찾을 수 없습니다'
+    : isUnavailable ? '데이터를 불러올 수 없습니다' : detailData?.title;
+
+  // 없는 번호이거나 불러오지 못했으면 빈 정보 표·버튼 대신 안내와 다음 행동만 보여 준다
+  if (isUnavailable) {
+    return (
+      <Layout idPrefix="data-detail" customBreadcrumbItems={customBreadcrumbItems} pageTitle={pageTitle}>
+        <div id="data-detail-unavailable" className="data-detail-unavailable">
+          <h1 className="data-title-large">{pageTitle}</h1>
+          <p className="data-description" role="alert">
+            {isNotFound
+              ? '주소가 잘못되었거나 더 이상 제공하지 않는 데이터입니다.'
+              : '잠시 후 다시 시도해 주세요. 계속되면 데이터 목록에서 다시 들어와 주세요.'}
+          </p>
+          <div className="data-detail-unavailable-actions">
+            {!isNotFound && (
+              <Button variant="secondary" size="m" onClick={() => { dataDetailState.refetch(); dataPreviewState.refetch(); }}>
+                다시 시도
+              </Button>
+            )}
+            <Link className="data-visual-newwin" to={ROUTE_PATHS.DATA_LIST}>데이터 목록 보기</Link>
+          </div>
+        </div>
+      </Layout>
+    );
+  }
 
   return (
     <Layout idPrefix="data-detail" customBreadcrumbItems={customBreadcrumbItems} pageTitle={pageTitle}>
       {/* Data Detail Header */}
       <div id="data-detail-header" className="data-detail-header">
         <h1 id="data-detail-title" className="data-title-large">
-          {dataDetailState.loading ? '로딩 중...' :
-           dataDetailState.error ? '데이터를 불러올 수 없습니다' :
-           detailData?.title || '데이터 제목'}
+          {isLoading ? '로딩 중...' : detailData?.title || '데이터 제목'}
         </h1>
 
         <p id="data-detail-description" className="data-description">
-          {detailData?.data_desc || '데이터 설명이 없습니다.'}
+          {isLoading ? '' : detailData?.data_desc || '데이터 설명이 없습니다.'}
         </p>
       </div>
 
@@ -349,6 +374,18 @@ export function DataDetail() {
               allowFullScreen
             />
           </div>
+        </section>
+      )}
+
+      {/* 전용 차트가 없는 데이터 — 다른 데이터의 차트 대신 준비 중임을 알린다 */}
+      {detailData && !visualUrl && (
+        <section id="data-visual-section" className="data-visual-section" aria-labelledby="data-visual-title">
+          <div className="data-view-header">
+            <h2 id="data-visual-title" className="section-title">데이터 시각화</h2>
+          </div>
+          <p id="data-visual-empty" className="data-visual-empty">
+            이 데이터의 차트는 준비 중입니다. 값은 위의 "데이터 보기" 표에서 확인할 수 있습니다.
+          </p>
         </section>
       )}
 

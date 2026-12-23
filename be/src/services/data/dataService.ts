@@ -23,7 +23,7 @@ import {
 import { dataRepository } from '../../repositories/data/dataRepository';
 import { logger } from '../../config/logger';
 import { createPaginationParams, createPaginationMeta } from '../../utils/pagination';
-import { processSortOption, processSearchQuery, processFilterConditions } from '../../utils/response';
+import { processSortOption, processSearchTerms, processFilterConditions } from '../../utils/response';
 
 // 최신 데이터 조회 서비스
 export async function getLatestData(query: DataLatestQuery = {}): Promise<DataLatestItem[]> {
@@ -118,7 +118,7 @@ export async function searchData(query: DataSearchQuery): Promise<DataSearchRes>
     const { orderBy, direction } = processSortOption(query.sort);
     
     // 검색어 처리
-    const searchQuery = processSearchQuery(query.q);
+    const searchTerms = processSearchTerms(query.q);
     
     // 필터 조건 처리
     const filterConditions = processFilterConditions({
@@ -128,7 +128,7 @@ export async function searchData(query: DataSearchQuery): Promise<DataSearchRes>
     
     // 데이터 검색
     const { data, totalItems } = await dataRepository.searchData({
-      searchQuery: searchQuery || undefined,
+      searchTerms,
       filterConditions,
       page,
       pageSize,

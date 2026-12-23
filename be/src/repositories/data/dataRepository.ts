@@ -14,7 +14,8 @@ import {
   DATA_TYPE_CONSTANTS,
   DataTypeCode,
   SelfRltyTypeCode,
-  ThemeCode
+  ThemeCode,
+  ErrorCode
 } from '@iitp-dabt-platform/common';
 import { BaseRepository } from '../base/BaseRepository';
 import { DataSummaryInfo } from '../../models/data/DataSummaryInfo';
@@ -25,6 +26,7 @@ import { getSequelize } from '../../config/database';
 import { Op } from 'sequelize';
 import { buildDataOrder } from '../../utils/response';
 import { buildVisualUrl } from '../../config/visualDashboards';
+import { createError } from '../../middleware/errorHandler';
 
 // 데이터 Repository 클래스
 class DataRepository extends BaseRepository<DataSummaryInfo> {
@@ -145,7 +147,7 @@ class DataRepository extends BaseRepository<DataSummaryInfo> {
 
   // 데이터 검색
   async searchData(options: {
-    searchQuery?: string;
+    searchTerms?: string[][];
     filterConditions: Record<string, any>;
     page: number;
     pageSize: number;
@@ -172,8 +174,8 @@ class DataRepository extends BaseRepository<DataSummaryInfo> {
       });
 
       const { data, totalItems } = await this.search({
-        searchQuery: options.searchQuery,
-        searchFields: ['title'],
+        searchTerms: options.searchTerms,
+        searchFields: ['title', 'data_keywords'],
         where,
         page: options.page,
         pageSize: options.pageSize,
@@ -435,7 +437,7 @@ class DataRepository extends BaseRepository<DataSummaryInfo> {
       });
 
       if (!item) {
-        throw new Error('데이터를 찾을 수 없습니다.');
+        throw createError('데이터를 찾을 수 없습니다.', 404, ErrorCode.INVALID_REQUEST);
       }
 
       return {
@@ -455,7 +457,7 @@ class DataRepository extends BaseRepository<DataSummaryInfo> {
         sys_data_reg_dt: item.sys_data_reg_dt,
         open_api_url: item.open_api_url,
         // [2026-10] 상세 화면 시각화(Metabase 공개 대시보드) 임베드 주소.
-        // sys_tbl_id 별 대시보드 매핑은 config/visualDashboards.json (없으면 기본 대시보드, 기능 꺼짐이면 undefined)
+        // sys_tbl_id 별 대시보드 매핑은 config/visualDashboards.json (전용 대시보드가 없거나 기능이 꺼져 있으면 undefined)
         visual_url: buildVisualUrl(item.sys_tbl_id),
       };
     } catch (error) {

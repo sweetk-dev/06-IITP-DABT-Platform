@@ -389,3 +389,50 @@
     display: none;
   }
 }
+
+/* 검색 — 함께 찾은 말, 결과가 없을 때의 안내 (v1.5.0) */
+.search-related {
+  display: block;
+  margin-top: 4px;
+  font-size: 16px;
+  color: var(--color-text-secondary);
+  word-break: keep-all;
+}
+.search-suggest {
+  margin: 8px 0 64px;
+  padding: 24px;
+  border: 1px solid var(--figma-gray-300);
+  border-radius: 12px;
+}
+.search-suggest-title {
+  margin: 0 0 16px;
+  font-size: 20px;
+  font-weight: 700;
+}
+.search-suggest-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0 0 16px;
+  padding: 0;
+  list-style: none;
+}
+.search-suggest-link,
+.search-suggest-all {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--color-primary-text);
+  font-size: 16px;
+  font-weight: 600;
+}
+.search-suggest-link {
+  padding: 0 20px;
+  border: 1px solid var(--color-primary-text);
+  border-radius: 22px;
+  text-decoration: none;
+}
+.search-suggest-link:hover {
+  background: var(--figma-gray-50);
+  text-decoration: underline;
+}

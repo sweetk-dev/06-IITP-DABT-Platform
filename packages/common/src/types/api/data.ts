@@ -50,7 +50,7 @@ export type DataTypeCountsRes = Record<DataTypeCode, number>;
 
 // Query 파라미터 (URL 쿼리)
 export interface DataSearchQuery extends SearchReq, SortReq {
-  q?: string; // title 검색
+  q?: string; // 데이터명·키워드 검색 (비슷한 말 포함 — search-terms.ts)
   themes?: string; // 콤마분리 예: phy,emo
   types?: string; // 콤마분리 예: basic,poi
   page?: number;
@@ -181,7 +181,7 @@ export interface DataDetailRes {
   /**
    * 이 데이터의 시각화(Metabase 공개 대시보드) 전체 URL (2026-10 추가).
    * BE 가 sys_tbl_id → 대시보드 UUID 매핑(be/src/config/visualDashboards.json)과
-   * 환경변수 VISUAL_TOOL_BASE_URL 로 만든다. 매핑이 없으면 기본(전체) 대시보드, 설정이 비활성이면 생략.
+   * 환경변수 VISUAL_TOOL_BASE_URL 로 만든다. 전용 대시보드가 없거나 설정이 비활성이면 생략.
    */
   visual_url?: string;
 }

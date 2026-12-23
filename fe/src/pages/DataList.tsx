@@ -5,7 +5,7 @@ import { Sidebar } from '../components/ui/Sidebar';
 import { FilterSection } from '../components/ui/FilterSection';
 import { FilterOption } from '../components/ui/FilterOption';
 import { Table, TableHeader, TableBodyWithState, TableColumn, DataItemRow } from '../components/ui/Table';
-import { THEME_CONSTANTS, DATA_TYPE_CONSTANTS, getThemeName, getDataTypeName, formatCount, type ThemeCode, type DataTypeCode, DATA_THEME_ITEMS_DEFAULTS, DATA_TYPE_ITEMS_DEFAULTS } from '@iitp-dabt-platform/common';
+import { THEME_CONSTANTS, DATA_TYPE_CONSTANTS, getThemeName, getDataTypeName, formatCount, type ThemeCode, type DataTypeCode, DATA_THEME_ITEMS_DEFAULTS, DATA_TYPE_ITEMS_DEFAULTS, PAGINATION_CONSTANTS } from '@iitp-dabt-platform/common';
 import { useThemeItems, useTypeItems } from '../api/hooks';
 import '../styles/data-pages.css';
 
@@ -25,12 +25,13 @@ export function DataList() {
   // API 데이터 조회 (common 패키지의 모든 타입 활용)
   // ============================================================================
   
+  // 이 화면에는 쪽 넘기기가 없으므로 한 번에 받을 수 있는 최대 건수로 요청한다 (v1.5.0)
   // 테마별 데이터 조회 (theme 없으면 전체)
   const themeItemsState = useThemeItems(
     activeFilter === 'theme' ? (theme || null) : undefined, 
     { 
       page: DATA_THEME_ITEMS_DEFAULTS.PAGE, 
-      pageSize: DATA_THEME_ITEMS_DEFAULTS.PAGE_SIZE 
+      pageSize: PAGINATION_CONSTANTS.MAX_PAGE_SIZE
     }
   );
   
@@ -39,7 +40,7 @@ export function DataList() {
     activeFilter === 'type' ? (type || null) : undefined,
     { 
       page: DATA_TYPE_ITEMS_DEFAULTS.PAGE, 
-      pageSize: DATA_TYPE_ITEMS_DEFAULTS.PAGE_SIZE 
+      pageSize: PAGINATION_CONSTANTS.MAX_PAGE_SIZE
     }
   );
   
