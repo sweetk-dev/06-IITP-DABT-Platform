@@ -187,19 +187,14 @@ export function DataList() {
                     <Link className="data-row" to={getDataDetailPath(item.id)}>
                       <strong><Highlighted text={item.title} terms={terms} /></strong>
                       <span className="meta">
+                        <span>{[DATA_TYPE_CONSTANTS.DATA_TYPES[item.data_type]?.name, item.self_rlty_type && item.self_rlty_type !== 'basic' ? THEME_CONSTANTS.THEMES[item.self_rlty_type as ThemeCode]?.name : ''].filter(Boolean).join(', ')}</span>
                         <span>{item.src_org_name}</span>
-                        <span>{formatDisplayDate(item.src_latest_chn_dt)} 갱신</span>
                         <span className="wide-only">{formatDataFormat(item.data_format)}</span>
                         {parseKeywords(item.data_keywords).length > 0 && (
                           <span className={q ? undefined : 'wide-only'}><Highlighted text={parseKeywords(item.data_keywords).join(', ')} terms={terms} /></span>
                         )}
                       </span>
-                      <span className="tags">
-                        <span className="tag">{DATA_TYPE_CONSTANTS.DATA_TYPES[item.data_type]?.name}</span>
-                        {item.self_rlty_type && item.self_rlty_type !== 'basic' && (
-                          <span className="tag">{THEME_CONSTANTS.THEMES[item.self_rlty_type as ThemeCode]?.name}</span>
-                        )}
-                      </span>
+                      <span className="when">{formatDisplayDate(item.src_latest_chn_dt)}<span> 갱신</span></span>
                     </Link>
                   </li>
                 ))}

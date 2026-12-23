@@ -61,7 +61,7 @@ export interface Figure {
 }
 
 /** 원자료에 실제로 있는 합계 행만 쓴다. 여러 행을 더하거나 평균 내지 않는다. */
-export function getFigures(rows: PreviewRow[]): Figure[] {
+export function getFigures(rows: PreviewRow[], limit = MAX_FIGURES): Figure[] {
   const latest = getLatestRows(rows);
   if (!latest) return [];
   const figures = new Map<string, Figure>();
@@ -72,7 +72,7 @@ export function getFigures(rows: PreviewRow[]): Figure[] {
     if (text(row.unitNm) === '%' && Number(row.data) === 100) continue;
     figures.set(item, { year: latest.year, item, value: formatPreviewNumber(row.data, true), unit: text(row.unitNm) });
   }
-  return Array.from(figures.values()).slice(0, MAX_FIGURES);
+  return Array.from(figures.values()).slice(0, limit);
 }
 
 export interface Chart {

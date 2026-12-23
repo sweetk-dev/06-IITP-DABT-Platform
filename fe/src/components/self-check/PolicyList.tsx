@@ -13,6 +13,8 @@ function readableCodes(raw: string | undefined, names: Record<string, { name: st
   return codes.map((code) => names[code]?.name ?? code).join(', ');
 }
 
+const joinValues = (values: Array<string | undefined>) => values.map((value) => value?.trim()).filter(Boolean).join(', ');
+
 interface PolicyListProps {
   policies: SelfCheckPolicyItem[];
   headingLevel?: 'h2' | 'h3';
@@ -20,33 +22,35 @@ interface PolicyListProps {
 
 export function PolicyList({ policies, headingLevel: Heading = 'h3' }: PolicyListProps) {
   return (
-    <ul className="rows">
-      {policies.map((policy) => {
-        const conditions: Array<[string, string]> = [
-          ['영역', SELF_RLTY_TYPE_CONSTANTS.SELF_REL_TYPES[policy.self_rlty_type ?? 'basic']?.name ?? ''],
-          ['분류', policy.category ?? ''],
-          ['지역', policy.region ?? ''],
-          ['나이', readableCodes(policy.age_cond, AGE_COND_CONSTANTS.AGE_COND)],
-          ['장애 정도', readableCodes(policy.dis_level, DIS_LEVEL_CONSTANTS.DIS_LEVEL, 2)],
-          ['성별', readableCodes(policy.gender, GENDER_CONSTANTS.GENDER, 2)],
-          ['소득', policy.fin_cond ?? '']
-        ];
-        return (
-          <li key={policy.policy_id} className="policy">
-            <div>
-              <Heading>{policy.policy_name.trim()}</Heading>
-              <p className="meta">
-                {conditions.filter(([, value]) => value.trim()).map(([label, value]) => <span key={label}><b>{label}</b>{value.trim()}</span>)}
-              </p>
-            </div>
-            {policy.link && (
-              <a className="btn btn--small" href={policy.link} target="_blank" rel="noopener noreferrer" aria-label={`${policy.policy_name.trim()} 자세히 보기 (새 창)`}>
-                자세히 보기 (새 창)
-              </a>
-            )}
-          </li>
-        );
-      })}
-    </ul>
+    <>
+      <div className="policy-head" aria-hidden="true"><span>정책</span><span>지역</span><span>대상 조건</span></div>
+      <ul className="rows policy-rows">
+        {policies.map((policy) => {
+          const name = policy.policy_name.trim();
+          const kinds = [SELF_RLTY_TYPE_CONSTANTS.SELF_REL_TYPES[policy.self_rlty_type ?? 'basic']?.name, policy.category];
+          const targets = [
+            readableCodes(policy.age_cond, AGE_COND_CONSTANTS.AGE_COND),
+            readableCodes(policy.dis_level, DIS_LEVEL_CONSTANTS.DIS_LEVEL, 2),
+            readableCodes(policy.gender, GENDER_CONSTANTS.GENDER, 2),
+            policy.fin_cond
+          ];
+          return (
+            <li key={policy.policy_id} className="policy">
+              <div className="policy-name">
+                <Heading>{name}</Heading>
+                <p>{joinValues(kinds)}</p>
+              </div>
+              <p><b>지역 </b>{policy.region?.trim() || '-'}</p>
+              <p><b>대상 조건 </b>{joinValues(targets) || '담당 기관에 확인'}</p>
+              {policy.link && (
+                <a className="btn btn--small" href={policy.link} target="_blank" rel="noopener noreferrer" aria-label={`${name} 자세히 보기 (새 창)`}>
+                  자세히 보기 (새 창)
+                </a>
+              )}
+            </li>
+          );
+        })}
+      </ul>
+    </>
   );
 }

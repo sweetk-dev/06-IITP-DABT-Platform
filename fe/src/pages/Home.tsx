@@ -1,6 +1,8 @@
 import { Link, useNavigate } from 'react-router-dom';
 import { DATA_TYPE_CONSTANTS, SELF_CHECK_CONSTANTS, THEME_CONSTANTS, type ThemeCode } from '@iitp-dabt-platform/common';
 import { useLatestData, useThemeCounts, useTypeCounts } from '../api/hooks';
+import { HomeFigure } from '../components/home/HomeFigure';
+import { SlopeRoute } from '../components/home/SlopeRoute';
 import { Layout } from '../components/layout/Layout';
 import { ErrorState } from '../components/ui/ErrorState';
 import { Icon } from '../components/ui/Icon';
@@ -12,6 +14,9 @@ import { getSelfCheckMinutes } from '../utils/selfCheck';
 import { publicAsset } from '../utils/publicAsset';
 
 const LATEST_COUNT = 6;
+
+/** 정책 상담 첫 화면에 있는 질문 예시와 같은 문장 */
+const QUESTIONS = ['활동지원서비스는 누가 받을 수 있나요?', '장애인연금은 어떻게 신청하나요?', '보조기기 지원이 있나요?'];
 
 const THEME_NOTES: Record<ThemeCode, string> = {
   phys: '건강, 보조기기, 등록 현황',
@@ -30,15 +35,13 @@ export function Home() {
   const typeCounts = types.data as Record<string, number> | null;
   const total = themeCounts && THEME_CONSTANTS.ALL_CODES.reduce((sum, code) => sum + (themeCounts[code] ?? 0), 0);
 
-  const todos = [
-    { to: EXTERNAL_LINKS.routeGuide, external: true, name: '길 찾기', desc: '경사와 계단을 확인하고 걷는 길을 안내받습니다. 지금은 안양에서 쓸 수 있습니다.' },
-    { to: EXTERNAL_LINKS.policyAssistant, external: true, name: '정책 묻기', desc: '받을 수 있는 지원과 신청 방법을 말이나 글로 물어봅니다.' },
+  const more = [
     {
       to: ROUTE_PATHS.SELF_CHECK_START,
       name: '자립 진단',
-      desc: `${SELF_CHECK_CONSTANTS.TOTAL_QUESTIONS.SELF_CHECK}문항에 답하고 네 영역의 자립 수준을 확인합니다. 약 ${getSelfCheckMinutes()}분 걸립니다.`
+      desc: `${SELF_CHECK_CONSTANTS.TOTAL_QUESTIONS.SELF_CHECK}문항에 답하면 네 영역의 자립 수준이 나옵니다. 약\u00a0${getSelfCheckMinutes()}분 걸립니다.`
     },
-    { to: ROUTE_PATHS.SELF_CHECK_MORE, name: '지원 정보', desc: '지원 정책, 도와주는 기관, 전동보장구 충전기 위치를 찾습니다.' },
+    { to: ROUTE_PATHS.SELF_CHECK_MORE, name: '지원 정보', desc: '지원 정책과 도와주는 기관, 전동보장구 충전기 위치를 찾습니다.' },
     { to: EXTERNAL_LINKS.employment, external: true, name: '일자리 찾기', desc: '장애인 채용 정보를 모은 구인구직 사이트로 갑니다.' }
   ].filter((item) => item.to);
 
@@ -61,15 +64,33 @@ export function Home() {
       <div className="wrap">
         <section className="home-section" aria-labelledby="home-todo">
           <h2 id="home-todo" className="sr-only">할 수 있는 일</h2>
-          <ul className="todo">
-            {todos.map((item) => {
+          {(EXTERNAL_LINKS.routeGuide || EXTERNAL_LINKS.policyAssistant) && (
+            <div className="lead-todo">
+              {EXTERNAL_LINKS.routeGuide && (
+                <a href={EXTERNAL_LINKS.routeGuide} target="_blank" rel="noopener noreferrer">
+                  <strong>길 찾기<span className="sr-only"> (새 창)</span><Icon name="external" size={26} /></strong>
+                  <span className="desc">경사와 계단을 확인하고 걷는 길을 안내받습니다. 지금은 안양에서 쓸 수 있습니다.</span>
+                  <SlopeRoute />
+                </a>
+              )}
+              {EXTERNAL_LINKS.policyAssistant && (
+                <a href={EXTERNAL_LINKS.policyAssistant} target="_blank" rel="noopener noreferrer">
+                  <strong>정책 묻기<span className="sr-only"> (새 창)</span><Icon name="external" size={26} /></strong>
+                  <span className="desc">받을 수 있는 지원과 신청 방법을 말이나 글로 물어봅니다.</span>
+                  <span className="asks">
+                    <span className="sr-only">질문 예시: </span>
+                    {QUESTIONS.map((question) => <span key={question}>{question}</span>)}
+                  </span>
+                </a>
+              )}
+            </div>
+          )}
+          <ul className="more-todo">
+            {more.map((item) => {
               const body = (
                 <>
-                  <span>
-                    <strong>{item.name}{item.external && <span className="sr-only"> (새 창)</span>}</strong>
-                    <span className="desc">{item.desc}</span>
-                  </span>
-                  <Icon name={item.external ? 'external' : 'right'} />
+                  <strong>{item.name}{item.external && <span className="sr-only"> (새 창)</span>}<Icon name={item.external ? 'external' : 'right'} size={20} /></strong>
+                  <span className="desc">{item.desc}</span>
                 </>
               );
               return (
@@ -82,6 +103,8 @@ export function Home() {
             })}
           </ul>
         </section>
+
+        <HomeFigure />
 
         <section className="home-section side" aria-labelledby="home-themes">
           <div className="side-head">
