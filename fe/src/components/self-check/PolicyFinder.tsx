@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import {
   THEME_CONSTANTS,
@@ -6,196 +6,159 @@ import {
   type SelfCheckPolicyItem
 } from '@iitp-dabt-platform/common';
 import { ALL_POLICIES, usePolicies } from '../../api/hooks';
-import { useMediaQuery } from '../../hooks/useMediaQuery';
 import { EXTERNAL_LINKS, getAskUrl, getSupportPath } from '../../routes';
-import { getGroupName, groupPolicies, matchesCondition, type PolicyCondition, type PolicyGroup } from '../../utils/policy';
-import { publicAsset } from '../../utils/publicAsset';
+import { findGroup, groupPolicies, matchesCondition, type PolicyCondition } from '../../utils/policy';
 import { selfCheckStorage } from '../../utils/selfCheckStorage';
 import { ErrorState } from '../ui/ErrorState';
 import { Icon } from '../ui/Icon';
 import { Loading } from '../ui/Spinner';
 import { getPolicyTarget } from './policyText';
 
-/** 묶음에서 먼저 보여 주는 건수 */
-const FOLD_COUNT = 6;
 const WELFARE_CALL = '129';
 
 type ConditionKey = 'region' | 'age' | 'level';
 
-const CONDITIONS: ReadonlyArray<{ key: ConditionKey; before: string; label: string; options: ReadonlyArray<[value: string, name: string]> }> = [
-  { key: 'region', before: '사는 곳은', label: '사는 곳', options: [['', '어디든'], ['anyang', '안양시'], ['gyeonggi', '경기도 다른 곳'], ['other', '그 밖의 지역']] },
-  { key: 'age', before: '나이는', label: '나이', options: [['', '모두'], ['adult', '성인'], ['minor', '미성년']] },
-  { key: 'level', before: '장애 정도는', label: '장애 정도', options: [['', '모두'], ['severe', '심한 장애'], ['mild', '심하지 않은 장애']] }
+const CONDITIONS: ReadonlyArray<{ key: ConditionKey; label: string; options: ReadonlyArray<[value: string, name: string]> }> = [
+  { key: 'region', label: '지역', options: [['', '모든 지역'], ['anyang', '안양시'], ['gyeonggi', '경기도 다른 곳'], ['other', '그 밖의 지역']] },
+  { key: 'age', label: '나이', options: [['', '모든 나이'], ['adult', '성인'], ['minor', '미성년']] },
+  { key: 'level', label: '장애 정도', options: [['', '모든 장애 정도'], ['severe', '심한 장애'], ['mild', '심하지 않은 장애']] }
 ];
 
-/** 진단을 마친 탭이면 본인 확인 답으로 시작한다 */
+/** 진단을 마친 탭이면 본인 확인 답으로 시작한다. 고르는 칸이 있는 조건만 쓴다. */
 function readCondition(): PolicyCondition {
-  const { ageCond, disLevel, gender } = identityFilterQuery(selfCheckStorage.readIdentity());
-  return { age: ageCond, level: disLevel, gender };
+  const { ageCond, disLevel } = identityFilterQuery(selfCheckStorage.readIdentity());
+  return { age: ageCond, level: disLevel };
 }
 
-function PolicyPanel({ policy }: { policy: SelfCheckPolicyItem }) {
+function PolicyDetail({ policy }: { policy: SelfCheckPolicyItem }) {
   const name = policy.policy_name.trim();
   return (
-    <div className="panel-text">
-      <p>{getGroupName(policy.category)}</p>
-      <h3>{name}</h3>
+    <div className="policy-more">
       <dl>
         <div><dt>대상</dt><dd>{getPolicyTarget(policy) || '담당 기관에 확인'}</dd></div>
         <div><dt>지역</dt><dd>{policy.region?.trim() || '담당 기관에 확인'}</dd></div>
         <div><dt>신청</dt><dd>주민센터나 담당 기관에 문의</dd></div>
       </dl>
-      <div className="panel-act">
+      <div className="policy-act">
         {EXTERNAL_LINKS.policyAssistant && (
-          <a className="btn btn--ink" href={getAskUrl(`${name} 신청 방법을 알려 주세요.`)} target="_blank" rel="noopener noreferrer">
-            이 지원 물어보기<span className="sr-only"> (새 창)</span><Icon name="mic" size={22} />
+          <a className="btn btn--main" href={getAskUrl(`${name} 신청 방법을 알려 주세요.`)} target="_blank" rel="noopener noreferrer">
+            이 지원 물어보기<span className="sr-only"> (새 창)</span>
           </a>
         )}
         {policy.link && (
-          <a className="btn btn--white" href={policy.link} target="_blank" rel="noopener noreferrer">
-            안내 누리집 보기<span className="sr-only"> (새 창)</span><Icon name="external" size={22} />
+          <a className="btn" href={policy.link} target="_blank" rel="noopener noreferrer">
+            안내 누리집 보기<span className="sr-only"> (새 창)</span>
           </a>
         )}
-        <a className="btn btn--white" href={`tel:${WELFARE_CALL}`}>{WELFARE_CALL} 보건복지상담센터<Icon name="phone" size={22} /></a>
+        <a className="btn" href={`tel:${WELFARE_CALL}`}><Icon name="phone" size={22} />{WELFARE_CALL} 보건복지상담센터</a>
       </div>
     </div>
   );
 }
 
-interface GroupProps {
-  group: PolicyGroup;
-  selectedId?: number;
-  /** 넓은 화면에서는 옆 칸에, 좁은 화면에서는 고른 줄 바로 아래에 내용을 편다 */
-  isWide: boolean;
-  isOpen: boolean;
-  onSelect: (id: number) => void;
+interface PolicyRowsProps {
+  policies: SelfCheckPolicyItem[];
+  openId?: number;
+  onToggle: (id: number) => void;
 }
 
-function Group({ group, selectedId, isWide, isOpen, onSelect }: GroupProps) {
-  const [isUnfolded, setIsUnfolded] = useState(isOpen);
-  const items = isUnfolded ? group.policies : group.policies.slice(0, FOLD_COUNT);
-  const hidden = group.policies.length - items.length;
-
+/** 두 줄로 놓은 지원 목록. 고르면 바로 아래에 전체 폭으로 내용을 편다. */
+function PolicyRows({ policies, openId, onToggle }: PolicyRowsProps) {
   return (
-    <section className="pgroup" id={`group-${group.code}`} tabIndex={-1} aria-labelledby={`group-${group.code}-name`}>
-      <h3 id={`group-${group.code}-name`}>{group.name} <b>{group.policies.length}</b></h3>
-      <ul>
-        {items.map((policy) => {
-          const isSelected = policy.policy_id === selectedId;
-          const region = policy.region?.trim();
-          const isRepeated = group.policies.some((other) => other !== policy && other.policy_name.trim() === policy.policy_name.trim());
-          return (
-            <li key={policy.policy_id}>
-              <button
-                id={`policy-${policy.policy_id}`}
-                type="button"
-                aria-pressed={isWide ? isSelected : undefined}
-                aria-expanded={isWide ? undefined : isSelected}
-                onClick={() => onSelect(policy.policy_id)}
-              >
-                {policy.policy_name.trim()}
-                {region && (region !== '전국' || isRepeated) && <span>{region}</span>}
-              </button>
-              {!isWide && isSelected && <div className="panel panel--inline"><PolicyPanel policy={policy} /></div>}
-            </li>
-          );
-        })}
-      </ul>
-      {hidden > 0 && <button type="button" className="text-link" onClick={() => setIsUnfolded(true)}>{hidden}건 더 보기<Icon name="chevron" size={20} /></button>}
-    </section>
+    <ul className="policies">
+      {policies.map((policy) => {
+        const id = policy.policy_id;
+        const isOpen = id === openId;
+        return (
+          <li key={id} className={isOpen ? 'is-open' : undefined}>
+            <button id={`policy-${id}`} type="button" aria-expanded={isOpen} aria-controls={isOpen ? `policy-${id}-more` : undefined} onClick={() => onToggle(id)}>
+              <strong>{policy.policy_name.trim()}</strong>
+              <span>{[getPolicyTarget(policy), policy.region?.trim()].filter(Boolean).join(', ')}</span>
+              <Icon name="chevron" size={24} />
+            </button>
+            {isOpen && <div id={`policy-${id}-more`}><PolicyDetail policy={policy} /></div>}
+          </li>
+        );
+      })}
+    </ul>
   );
 }
 
-/** 사는 곳, 나이, 장애 정도를 문장으로 고르면 맞는 지원 제도만 남긴다 */
+/** 지역, 나이, 장애 정도를 고르면 맞는 지원 제도만 남긴다 */
 export function PolicyFinder() {
   const [params] = useSearchParams();
-  const isWide = useMediaQuery('(min-width: 1024px)');
-  const policyId = Number(params.get('policy'));
-  const [condition, setCondition] = useState(readCondition);
-  const [selectedId, setSelectedId] = useState<number | undefined>(policyId || undefined);
+  const policyId = Number(params.get('policy')) || undefined;
+  const [condition, setCondition] = useState(() => (policyId ? {} : readCondition()));
+  const [openId, setOpenId] = useState(policyId);
+  const countRef = useRef<HTMLHeadingElement>(null);
   const { data, error, refetch } = usePolicies(ALL_POLICIES);
 
   const themes = THEME_CONSTANTS.ALL_CODES.filter((code) => (params.get('themes') ?? '').split(',').includes(code));
   const themesText = themes.join(',');
-  const groupCode = params.get('group');
+  const group = findGroup(params.get('group'));
 
-  const policies = useMemo(
-    () => (data?.items ?? []).filter((policy) => (!themesText || themesText.split(',').includes(policy.self_rlty_type ?? '')) && matchesCondition(policy, condition)),
-    [data, condition, themesText]
-  );
-  const groups = groupPolicies(policies);
-  const half = Math.ceil(groups.length / 2);
-  const columns = isWide ? [groups.filter((_, i) => i % 2 === 0), groups.filter((_, i) => i % 2 === 1)] : [groups.slice(0, half), groups.slice(half)];
+  const groups = useMemo(() => {
+    const matched = (data?.items ?? []).filter(
+      (policy) => (!themesText || themesText.split(',').includes(policy.self_rlty_type ?? '')) && matchesCondition(policy, condition)
+    );
+    return groupPolicies(matched).filter(({ code }) => !group || code === group.code);
+  }, [data, condition, themesText, group]);
+  const count = groups.reduce((sum, { policies }) => sum + policies.length, 0);
+  const total = group ? groupPolicies(data?.items ?? []).find(({ code }) => code === group.code)?.policies.length ?? 0 : data?.total ?? 0;
 
-  // 홈에서 고른 묶음이나 진단 결과에서 고른 제도로 바로 간다
+  // 진단 결과에서 고른 제도로 바로 간다
   useEffect(() => {
-    if (!data || !(groupCode || policyId)) return;
-    const target = document.getElementById(policyId ? `policy-${policyId}` : `group-${groupCode}`);
+    if (!data || !policyId) return;
+    setOpenId(policyId);
+    const target = document.getElementById(`policy-${policyId}`);
     target?.scrollIntoView();
     target?.focus({ preventScroll: true });
-  }, [data, groupCode, policyId]);
+  }, [data, policyId]);
+
+  if (error) return <ErrorState message="지원 정보를 불러오지 못했습니다." onRetry={refetch} />;
+  if (!data) return <Loading />;
 
   const isFiltered = Object.values(condition).some(Boolean);
-  const inTarget = groups.find((group) => group.code === groupCode)?.policies[0];
-  const selected = policies.find((policy) => policy.policy_id === selectedId) ?? (isWide ? inTarget ?? groups[0]?.policies[0] : undefined);
-
-  const select = (id: number) => setSelectedId((current) => (!isWide && current === id ? undefined : id));
+  const clear = () => {
+    setCondition({});
+    countRef.current?.focus({ preventScroll: true });
+  };
+  const toggle = (id: number) => setOpenId((current) => (current === id ? undefined : id));
 
   return (
     <>
-      <form className="wrap sentence" aria-label="내 상황 고르기" onSubmit={(e) => e.preventDefault()}>
-        {CONDITIONS.map(({ key, before, label, options }) => (
-          <span key={key} className="keep">
-            <span aria-hidden="true">{before}</span>{' '}
-            <span className="pick">
-              {/* 칸의 폭을 고른 말에 맞춘다 */}
-              <span aria-hidden="true">{options.find(([value]) => value === (condition[key] ?? ''))?.[1]}</span>
-              <select aria-label={label} value={condition[key] ?? ''} onChange={(e) => setCondition((prev) => ({ ...prev, [key]: e.target.value || undefined }))}>
-                {options.map(([value, name]) => <option key={value} value={value}>{name}</option>)}
-              </select>
-              <Icon name="chevron" size={28} />
-            </span>
-          </span>
-        ))}
-      </form>
-
-      {error ? (
-        <div className="wrap"><ErrorState message="지원 정보를 불러오지 못했습니다." onRetry={refetch} /></div>
-      ) : !data ? (
-        <div className="wrap"><Loading /></div>
-      ) : (
-        <div className="finder">
-          <div className="finder-list">
-            <h2 className="count"><span role="status"><b>{policies.length}</b>건을 확인해 보세요</span></h2>
-            {(themes.length > 0 || isFiltered) && (
-              <div className="chosen">
-                {themes.length > 0 && <p className="note">진단 결과에서 고른 영역: {themes.map((code) => THEME_CONSTANTS.THEMES[code].name).join(', ')}</p>}
-                {themes.length > 0 && <Link className="text-link" to={getSupportPath('policies')}>모든 영역 보기</Link>}
-                {isFiltered && <button type="button" className="text-link" onClick={() => setCondition({})}>전체 {data.total}건 보기</button>}
-              </div>
-            )}
-            {groups.length === 0 && <p className="state">고른 조건에 맞는 지원 제도가 없습니다.</p>}
-            <div className="finder-cols">
-              {columns.map((column, i) => (
-                <div key={i}>
-                  {column.map((group) => (
-                    <Group key={group.code} group={group} selectedId={selected?.policy_id} isWide={isWide} isOpen={group.code === groupCode || group.policies.some((policy) => policy.policy_id === policyId)} onSelect={select} />
-                  ))}
-                </div>
-              ))}
-            </div>
-            <p className="note">실제 자격은 신청 기관에서 확인해 주세요.</p>
-          </div>
-          {isWide && selected && (
-            <aside className="panel" aria-label="고른 지원 제도">
-              <div className="panel-stick">
-                <PolicyPanel policy={selected} />
-                <img src={publicAsset('/walk-b-pair.png')} alt="" width={523} height={574} />
-              </div>
-            </aside>
-          )}
+      <div className="support-bar">
+        <h2 className="support-count" ref={countRef} tabIndex={-1}><span role="status">{count < total ? `${total}건 중 ${count}건` : `${count}건`}</span></h2>
+        <form className="picks-row" aria-label="내 상황 고르기" onSubmit={(e) => e.preventDefault()}>
+          {CONDITIONS.map(({ key, label, options }) => {
+            const value = condition[key] ?? '';
+            return (
+              <span key={key} className={value ? 'pick pick--on' : 'pick'}>
+                <span aria-hidden="true">{value ? options.find(([code]) => code === value)?.[1] : label}</span>
+                <Icon name="chevron" size={22} />
+                <select aria-label={label} value={value} onChange={(e) => setCondition((prev) => ({ ...prev, [key]: e.target.value || undefined }))}>
+                  {options.map(([code, name]) => <option key={code} value={code}>{name}</option>)}
+                </select>
+              </span>
+            );
+          })}
+        </form>
+      </div>
+      {(themes.length > 0 || isFiltered) && (
+        <div className="support-note">
+          {themes.length > 0 && <p>진단 결과에서 고른 영역: {themes.map((code) => THEME_CONSTANTS.THEMES[code].name).join(', ')}</p>}
+          {themes.length > 0 && <Link className="text-link" to={getSupportPath()}>모든 영역 보기</Link>}
+          {isFiltered && <button type="button" className="text-link" onClick={clear}>조건 지우기</button>}
         </div>
       )}
+      {count === 0 && <p className="state">고른 조건에 맞는 지원 제도가 없습니다.</p>}
+      {groups.map(({ code, name, policies }) => (
+        <section key={code} className="pgroup" aria-labelledby={group ? undefined : `group-${code}`} aria-label={group ? name : undefined}>
+          {!group && <h3 id={`group-${code}`}>{name}</h3>}
+          <PolicyRows policies={policies} openId={openId} onToggle={toggle} />
+        </section>
+      ))}
+      <p className="note">실제 자격은 신청 기관에서 확인해 주세요.</p>
     </>
   );
 }

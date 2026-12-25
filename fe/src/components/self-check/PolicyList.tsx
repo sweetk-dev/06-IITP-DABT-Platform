@@ -8,21 +8,17 @@ import { getPolicyTarget } from './policyText';
 export function PolicyList({ policies }: { policies: SelfCheckPolicyItem[] }) {
   return (
     <ul className="picks">
-      {policies.map((policy) => {
-        const body = (
-          <span>
-            <strong>{policy.policy_name.trim()}</strong>
-            {[policy.region?.trim(), getPolicyTarget(policy) || '담당 기관에 확인'].filter(Boolean).join(', ')}
-          </span>
-        );
-        return (
-          <li key={policy.policy_id}>
-            {policy.link
-              ? <a href={policy.link} target="_blank" rel="noopener noreferrer">{body}<span className="sr-only"> (새 창)</span><Icon name="right" /></a>
-              : <Link to={getPolicyPath(policy.policy_id)}>{body}<Icon name="right" /></Link>}
-          </li>
-        );
-      })}
+      {policies.map((policy) => (
+        <li key={policy.policy_id}>
+          <Link to={getPolicyPath(policy.policy_id)}>
+            <span>
+              <strong>{policy.policy_name.trim()}</strong>
+              {[getPolicyTarget(policy) || '담당 기관에 확인', policy.region?.trim()].filter(Boolean).join(', ')}
+            </span>
+            <Icon name="right" />
+          </Link>
+        </li>
+      ))}
     </ul>
   );
 }

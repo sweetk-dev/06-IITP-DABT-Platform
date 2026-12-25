@@ -2,6 +2,7 @@ import React from 'react';
 import ReactDOM from 'react-dom/client';
 import { BrowserRouter } from 'react-router-dom';
 import { App } from './pages/App';
+import '@fontsource/black-han-sans';
 import 'pretendard/dist/web/variable/pretendardvariable-dynamic-subset.css';
 import './styles/hub.css';
 

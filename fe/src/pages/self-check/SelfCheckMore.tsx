@@ -1,5 +1,5 @@
 import { useRef } from 'react';
-import { Link, useSearchParams } from 'react-router-dom';
+import { useSearchParams } from 'react-router-dom';
 import {
   SELF_CHECK_MORE_CONSTANTS,
   type SelfCheckFacilityItem,
@@ -8,15 +8,19 @@ import {
 } from '@iitp-dabt-platform/common';
 import { useFacilities, useProviders } from '../../api/hooks';
 import { Layout } from '../../components/layout/Layout';
-import { PolicyFinder } from '../../components/self-check';
+import { PolicyFinder, SupportLayout } from '../../components/self-check';
 import { ErrorState } from '../../components/ui/ErrorState';
 import { Icon } from '../../components/ui/Icon';
 import { Pager } from '../../components/ui/Pager';
 import { Loading } from '../../components/ui/Spinner';
-import { getSupportPath } from '../../routes';
+import { findGroup } from '../../utils/policy';
 
 const PAGE_SIZE = 20;
-const KIND_NAMES: Record<SelfCheckMoreMenuType, string> = { policies: '지원 제도', providers: '도와주는 기관', facilities: '전동보장구 충전기' };
+const KINDS: Record<SelfCheckMoreMenuType, { name: string; desc: string }> = {
+  policies: { name: '받을 수 있는 지원', desc: '사는 곳과 나이, 장애 정도를 고르면 맞는 지원만 남습니다.' },
+  providers: { name: '도와주는 기관', desc: '안양에서 장애인 서비스를 제공하는 기관입니다.' },
+  facilities: { name: '전동보장구 충전기', desc: '안양에서 전동휠체어와 스쿠터를 충전할 수 있는 곳입니다.' }
+};
 
 const oneLine = (value?: string | null) => (value ?? '').replace(/\s+/g, ' ').trim();
 
@@ -82,6 +86,8 @@ export function SelfCheckMore() {
 
   const menuParam = params.get('menu') as SelfCheckMoreMenuType | null;
   const menu = menuParam && SELF_CHECK_MORE_CONSTANTS.ALL_CODES.includes(menuParam) ? menuParam : 'policies';
+  const group = menu === 'policies' ? findGroup(params.get('group')) : undefined;
+  const { name, desc } = group ?? KINDS[menu];
   const page = Math.max(1, Math.floor(Number(params.get('page'))) || 1);
 
   const paging = { page, pageSize: PAGE_SIZE };
@@ -98,34 +104,27 @@ export function SelfCheckMore() {
   };
 
   return (
-    <Layout pageTitle={`지원 정보: ${KIND_NAMES[menu]}`}>
-      <div className="wrap support-head">
-        <h1>지원 정보</h1>
-        <nav className="kinds" aria-label="지원 정보 종류">
-          {SELF_CHECK_MORE_CONSTANTS.ALL_CODES.map((code) => (
-            <Link key={code} to={getSupportPath(code)} aria-current={menu === code ? 'page' : undefined}>{KIND_NAMES[code]}</Link>
-          ))}
-        </nav>
-      </div>
-
-      {menu === 'policies' ? <PolicyFinder /> : (
-        <div className="wrap">
-          <h2 className="count" ref={headingRef} tabIndex={-1}>
-            <span role="status">{current.data ? <><b>{current.data.total}</b>곳이 안양에 있습니다</> : KIND_NAMES[menu]}</span>
-          </h2>
-          {current.error ? (
-            <ErrorState message="지원 정보를 불러오지 못했습니다." onRetry={current.refetch} />
-          ) : !current.data ? (
-            <Loading />
-          ) : (
-            <div className={current.loading ? 'is-busy' : undefined}>
-              {menu === 'providers' && providers.data && <ProviderList items={providers.data.items} />}
-              {menu === 'facilities' && facilities.data && <FacilityList items={facilities.data.items} />}
-            </div>
-          )}
-          {current.data && <Pager page={page} totalPages={current.data.totalPages} onChange={movePage} />}
-        </div>
-      )}
+    <Layout pageTitle={`지원 정보: ${name}`}>
+      <SupportLayout current={group?.code ?? menu} title={name} desc={desc}>
+        {menu === 'policies' ? <PolicyFinder /> : (
+          <>
+            <h2 className="support-count" ref={headingRef} tabIndex={-1}>
+              <span role="status">{current.data ? `${current.data.total}곳` : name}</span>
+            </h2>
+            {current.error ? (
+              <ErrorState message="지원 정보를 불러오지 못했습니다." onRetry={current.refetch} />
+            ) : !current.data ? (
+              <Loading />
+            ) : (
+              <div className={current.loading ? 'is-busy' : undefined}>
+                {menu === 'providers' && providers.data && <ProviderList items={providers.data.items} />}
+                {menu === 'facilities' && facilities.data && <FacilityList items={facilities.data.items} />}
+              </div>
+            )}
+            {current.data && <Pager page={page} totalPages={current.data.totalPages} onChange={movePage} />}
+          </>
+        )}
+      </SupportLayout>
     </Layout>
   );
 }

@@ -62,7 +62,7 @@ export function Info() {
             <p>데이터마다 제공 기관과 갱신일을 적습니다. 이용 범위는 데이터 상세에서 확인해 주세요.</p>
             {EXTERNAL_LINKS.openApiCenter && <p>직접 만든 서비스에 데이터를 연결하려면 개발자센터에서 인증키를 신청하세요.</p>}
             <div className="after">
-              <Link className="btn btn--main" to={ROUTE_PATHS.DATA_LIST}>데이터 찾기</Link>
+              <Link className="btn btn--main" to={ROUTE_PATHS.DATA_LIST}>데이터 보기</Link>
               {EXTERNAL_LINKS.openApiCenter && (
                 <a className="btn" href={EXTERNAL_LINKS.openApiCenter} target="_blank" rel="noopener noreferrer">개발자센터 열기 (새 창)</a>
               )}

@@ -13,11 +13,11 @@ import {
 import { useRecommendations } from '../../api/hooks';
 import { Layout } from '../../components/layout/Layout';
 import { PolicyList } from '../../components/self-check';
+import { Closeup } from '../../components/ui/Closeup';
 import { ErrorState } from '../../components/ui/ErrorState';
 import { Icon } from '../../components/ui/Icon';
 import { Loading } from '../../components/ui/Spinner';
 import { EXTERNAL_LINKS, ROUTE_PATHS, getSupportPath, getVoiceUrl } from '../../routes';
-import { publicAsset } from '../../utils/publicAsset';
 import { selfCheckStorage } from '../../utils/selfCheckStorage';
 
 const THRESHOLD = SELF_CHECK_CONSTANTS.DEFICIENCY_THRESHOLD;
@@ -96,7 +96,7 @@ export function SelfCheckResult() {
           <p className="result-score">{scores[lowest]}<small>점</small></p>
           <Rail score={scores[lowest]} />
           <p>{deficient.length === 0 && `가장 낮은 ${getAreaName(lowest)}도 `}{describeGap(scores[lowest])}</p>
-          <img src={publicAsset('/walk-b-walker.png')} alt="" width={378} height={574} />
+          <Closeup name="walk-a" view="640 100 236 152" align="xMaxYMax" />
         </section>
 
         <section className="result-next" aria-labelledby="recommend-title">

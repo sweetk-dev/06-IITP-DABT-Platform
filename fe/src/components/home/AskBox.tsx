@@ -12,7 +12,7 @@ export function AskBox() {
   };
 
   return (
-    <form className="ask" onSubmit={handleSubmit}>
+    <form className={question.trim() ? 'ask has-text' : 'ask'} onSubmit={handleSubmit}>
       <label htmlFor="ask" className="sr-only">궁금한 지원을 적어 주세요. 정책 상담이 새 창에서 답합니다.</label>
       <input
         id="ask"
@@ -23,7 +23,7 @@ export function AskBox() {
         enterKeyHint="send"
       />
       <a className="ask-voice" href={getVoiceUrl()} target="_blank" rel="noopener noreferrer" aria-label="말로 물어보기 (새 창)"><Icon name="mic" size={30} /></a>
-      <button type="submit">물어보기</button>
+      <button type="submit"><span>물어보기</span><Icon name="right" size={28} /></button>
     </form>
   );
 }
