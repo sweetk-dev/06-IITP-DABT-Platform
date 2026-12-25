@@ -95,7 +95,7 @@ export function DataList() {
   const countText = q ? `"${q}" 검색 결과 ${total}건` : `데이터 ${total}건`;
 
   return (
-    <Layout pageTitle={q ? `"${q}" 검색 결과` : '데이터 찾기'} hideHeaderSearch>
+    <Layout pageTitle={q ? `"${q}" 검색 결과` : '데이터 찾기'}>
       <div className="wrap">
         <div className="page-head">
           <h1 className="title">데이터 찾기</h1>

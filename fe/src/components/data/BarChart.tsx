@@ -1,17 +1,20 @@
 import { useState } from 'react';
-import type { Chart } from '../../utils/preview';
+import { useMediaQuery } from '../../hooks/useMediaQuery';
+import type { Chart, Figure } from '../../utils/preview';
 
-/** 막대 목록. 가장 큰 값이 줄의 끝에 닿는다. */
-export function Bars({ chart }: { chart: Chart }) {
-  const max = Math.max(...chart.bars.map((bar) => bar.value));
+/** 세로 막대로 세울 수 있는 최대 개수. 넘으면 이름이 겹쳐 가로 막대로 눕힌다. */
+const MAX_COLUMNS = 7;
+
+/** 가로 막대. 가장 큰 값이 줄의 끝에 닿는다. */
+function Bars({ chart, max }: { chart: Chart; max: number }) {
   return (
     <ul className="bars">
       {chart.bars.map((bar) => (
-        <li key={bar.name} className="bar">
+        <li key={bar.name} className={bar.value === max ? 'bar bar--top' : 'bar'}>
           <span className="bar-name">{bar.name}</span>
           <span className="bar-track">
             <span className="bar-fill" style={{ width: `calc((100% - 120px) * ${max ? bar.value / max : 0})` }} />
-            <span className="bar-value">{bar.label}<span className="sr-only">{chart.unit}</span></span>
+            <span className="bar-value">{bar.label}<small>{chart.unit}</small></span>
           </span>
         </li>
       ))}
@@ -19,30 +22,62 @@ export function Bars({ chart }: { chart: Chart }) {
   );
 }
 
-export function BarChart({ charts, source }: { charts: Chart[]; source: string }) {
+/** 세로 막대. 전체 값이 있으면 막대 위에 선을 긋는다. */
+function Columns({ chart, max, total }: { chart: Chart; max: number; total?: number }) {
+  const totalColumn = total === undefined ? -1 : getTotalColumn(chart, max, total);
+  return (
+    <ul className="cols">
+      {chart.bars.map((bar, i) => (
+        <li key={bar.name} className={bar.value === max ? 'col col--top' : 'col'}>
+          <span className="col-area">
+            <b>{bar.label}<small>{chart.unit}</small></b>
+            <span className="col-fill" style={{ height: `${max ? (bar.value / max) * 80 : 0}%` }} />
+            {total !== undefined && total <= max && (
+              <span className="col-total" style={{ bottom: `${(total / max) * 80}%` }}>
+                {i === totalColumn && <span>전체 {total}{chart.unit}</span>}
+              </span>
+            )}
+          </span>
+          <span className="col-name">{bar.name}</span>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+/** 전체 선의 이름은 막대가 가장 낮은 칸에 적는다. 선과 막대가 가까우면 숫자와 겹치므로 적지 않는다. */
+function getTotalColumn(chart: Chart, max: number, total: number): number {
+  const values = chart.bars.map((bar) => bar.value);
+  const low = Math.min(...values);
+  return (total - low) / max > 0.15 ? values.indexOf(low) : -1;
+}
+
+export function BarChart({ charts, figures, source }: { charts: Chart[]; figures: Figure[]; source: string }) {
   const [index, setIndex] = useState(0);
+  const isWide = useMediaQuery('(min-width: 768px)');
   const chart = charts[index] ?? charts[0];
+  const max = Math.max(...chart.bars.map((bar) => bar.value));
+  const tops = chart.bars.filter((bar) => bar.value === max);
+  // 비율만 전체와 견줄 수 있다. 인원과 건수는 전체가 늘 더 크다.
+  const total = chart.unit === '%' ? Number(figures.find((figure) => figure.item === chart.item && figure.unit === '%')?.value ?? NaN) : NaN;
 
   return (
-    <section className="block" aria-labelledby="chart-title">
-      <div className="block-head">
-        <div>
-          <h2 id="chart-title" className="section-title">
-            {chart.year}년 {chart.dimension ? `${chart.dimension}별 ` : ''}{chart.item}
-          </h2>
-          {chart.unit && <p className="note">단위: {chart.unit}</p>}
+    <section className="chart" aria-labelledby="chart-title">
+      <h2 id="chart-title">{chart.year}년 {chart.dimension ? `${chart.dimension}별 ` : ''}{chart.item}</h2>
+      {tops.length === 1 && <p>가장 큰 값은 {tops[0].name} <b>{tops[0].label}{chart.unit}</b>{Number.isFinite(total) && `, 전체는 ${total}${chart.unit}`}입니다.</p>}
+      {charts.length > 1 && (
+        <div className="chips" role="group" aria-label="그래프 항목">
+          {charts.map((option, i) => (
+            <button key={`${option.item}-${option.unit}`} type="button" aria-pressed={i === index} onClick={() => setIndex(i)}>
+              {option.item}{charts.some((other, j) => j !== i && other.item === option.item) && ` (${option.unit})`}
+            </button>
+          ))}
         </div>
-        {charts.length > 1 && (
-          <label className="field-inline">
-            항목
-            <select className="select" value={index} onChange={(e) => setIndex(Number(e.target.value))}>
-              {charts.map((option, i) => <option key={`${option.item}-${option.unit}`} value={i}>{option.item}{option.unit && ` (${option.unit})`}</option>)}
-            </select>
-          </label>
-        )}
-      </div>
-      <Bars chart={chart} />
-      <p className="note result-note">{source}. 아래 표에 불러온 자료로 그렸습니다.</p>
+      )}
+      {isWide && chart.bars.length <= MAX_COLUMNS
+        ? <Columns chart={chart} max={max} total={Number.isFinite(total) ? total : undefined} />
+        : <Bars chart={chart} max={max} />}
+      <p className="note">{source}</p>
     </section>
   );
 }

@@ -72,6 +72,7 @@ export function SelfCheckQuestions() {
         scaleEnds={SCALE_ENDS}
         value={responses[step.id]}
         onChange={(value) => setResponses((prev) => ({ ...prev, [step.id]: value }))}
+        autoAdvance={!isLast}
         nextText={isLast ? '결과 보기' : '다음'}
         onPrevious={() => (index === 0 ? navigate(ROUTE_PATHS.SELF_CHECK_IDENTITY) : setIndex(index - 1))}
         onNext={handleNext}

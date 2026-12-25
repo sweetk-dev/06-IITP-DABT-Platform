@@ -1,56 +1,28 @@
-import {
-  AGE_COND_CONSTANTS,
-  DIS_LEVEL_CONSTANTS,
-  GENDER_CONSTANTS,
-  SELF_RLTY_TYPE_CONSTANTS,
-  type SelfCheckPolicyItem
-} from '@iitp-dabt-platform/common';
+import { Link } from 'react-router-dom';
+import { type SelfCheckPolicyItem } from '@iitp-dabt-platform/common';
+import { getPolicyPath } from '../../routes';
+import { Icon } from '../ui/Icon';
+import { getPolicyTarget } from './policyText';
 
-/** "mild, severe" 같은 코드 목록을 이름으로 바꾼다. 모두 해당하면 조건이 아니므로 비운다. */
-function readableCodes(raw: string | undefined, names: Record<string, { name: string }>, total?: number): string {
-  const codes = (raw ?? '').split(',').map((code) => code.trim()).filter(Boolean);
-  if (codes.includes('all') || (total && codes.length >= total)) return '';
-  return codes.map((code) => names[code]?.name ?? code).join(', ');
-}
-
-const joinValues = (values: Array<string | undefined>) => values.map((value) => value?.trim()).filter(Boolean).join(', ');
-
-interface PolicyListProps {
-  policies: SelfCheckPolicyItem[];
-  headingLevel?: 'h2' | 'h3';
-}
-
-export function PolicyList({ policies, headingLevel: Heading = 'h3' }: PolicyListProps) {
+/** 진단 결과에서 먼저 볼 지원 제도 */
+export function PolicyList({ policies }: { policies: SelfCheckPolicyItem[] }) {
   return (
-    <>
-      <div className="policy-head" aria-hidden="true"><span>정책</span><span>지역</span><span>대상 조건</span></div>
-      <ul className="rows policy-rows">
-        {policies.map((policy) => {
-          const name = policy.policy_name.trim();
-          const kinds = [SELF_RLTY_TYPE_CONSTANTS.SELF_REL_TYPES[policy.self_rlty_type ?? 'basic']?.name, policy.category];
-          const targets = [
-            readableCodes(policy.age_cond, AGE_COND_CONSTANTS.AGE_COND),
-            readableCodes(policy.dis_level, DIS_LEVEL_CONSTANTS.DIS_LEVEL, 2),
-            readableCodes(policy.gender, GENDER_CONSTANTS.GENDER, 2),
-            policy.fin_cond
-          ];
-          return (
-            <li key={policy.policy_id} className="policy">
-              <div className="policy-name">
-                <Heading>{name}</Heading>
-                <p>{joinValues(kinds)}</p>
-              </div>
-              <p><b>지역 </b>{policy.region?.trim() || '-'}</p>
-              <p><b>대상 조건 </b>{joinValues(targets) || '담당 기관에 확인'}</p>
-              {policy.link && (
-                <a className="btn btn--small" href={policy.link} target="_blank" rel="noopener noreferrer" aria-label={`${name} 자세히 보기 (새 창)`}>
-                  자세히 보기 (새 창)
-                </a>
-              )}
-            </li>
-          );
-        })}
-      </ul>
-    </>
+    <ul className="picks">
+      {policies.map((policy) => {
+        const body = (
+          <span>
+            <strong>{policy.policy_name.trim()}</strong>
+            {[policy.region?.trim(), getPolicyTarget(policy) || '담당 기관에 확인'].filter(Boolean).join(', ')}
+          </span>
+        );
+        return (
+          <li key={policy.policy_id}>
+            {policy.link
+              ? <a href={policy.link} target="_blank" rel="noopener noreferrer">{body}<span className="sr-only"> (새 창)</span><Icon name="right" /></a>
+              : <Link to={getPolicyPath(policy.policy_id)}>{body}<Icon name="right" /></Link>}
+          </li>
+        );
+      })}
+    </ul>
   );
 }

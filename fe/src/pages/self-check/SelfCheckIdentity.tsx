@@ -40,6 +40,7 @@ export function SelfCheckIdentity() {
         options={question.options.map((option) => ({ value: option.value as string, label: option.label }))}
         value={responses[question.id] as string | undefined}
         onChange={(value) => setResponses((prev) => ({ ...prev, [question.id]: value }))}
+        autoAdvance={!isLast}
         nextText={isLast ? '진단으로' : '다음'}
         onPrevious={() => (index === 0 ? navigate(ROUTE_PATHS.SELF_CHECK_START) : setIndex(index - 1))}
         onNext={handleNext}

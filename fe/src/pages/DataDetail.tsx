@@ -16,7 +16,7 @@ import { Icon } from '../components/ui/Icon';
 import { Loading } from '../components/ui/Spinner';
 import { EXTERNAL_LINKS, ROUTE_PATHS, getDataListPath } from '../routes';
 import { formatDataFormat, formatDisplayDate } from '../utils/format';
-import { formatCell, getCharts, getColumns, getFigures, toCsv, type PreviewRow } from '../utils/preview';
+import { formatCell, getCharts, getColumns, getFigures, getTableColumns, toCsv, type PreviewRow } from '../utils/preview';
 
 function CrisisHelpline() {
   return (
@@ -82,14 +82,14 @@ export function DataDetail() {
 
   const isBasic = data.data_type === 'basic';
   const rows: PreviewRow[] = Array.isArray(preview.data) ? (preview.data as PreviewRow[]) : [];
-  const columns = getColumns(rows, isBasic);
+  const tableColumns = getTableColumns(rows, isBasic);
   const figures = isBasic ? getFigures(rows) : [];
   const charts = isBasic ? getCharts(rows, rows.length < PREVIEW_LIMIT) : [];
   const updatedAt = formatDisplayDate(data.src_latest_chn_dt);
   const keywords = parseKeywords(data.data_keywords);
 
   const download = () => {
-    const url = URL.createObjectURL(new Blob([toCsv(columns, rows)], { type: 'text/csv;charset=utf-8' }));
+    const url = URL.createObjectURL(new Blob([toCsv(getColumns(rows, isBasic), rows)], { type: 'text/csv;charset=utf-8' }));
     const link = document.createElement('a');
     link.href = url;
     link.download = `${data.title.replace(/[\\/:*?"<>|]/g, ' ').trim()}.csv`;
@@ -117,15 +117,14 @@ export function DataDetail() {
           <div>
             <h1 className="title">{data.title}</h1>
             {data.data_desc && <p className="lead">{data.data_desc}</p>}
-            <p className="meta"><span>{data.src_org_name}</span><span>{updatedAt} 갱신</span></p>
           </div>
           <div className="detail-act">
             {rows.length > 0 && (
-              <button type="button" className="btn btn--main" onClick={download}><Icon name="down" size={20} />표 내려받기 (CSV)</button>
+              <button type="button" className="btn btn--main" onClick={download}>표 내려받기 (CSV)<Icon name="down" size={22} /></button>
             )}
             {EXTERNAL_LINKS.openApiCenter && (
               <a className="btn" href={EXTERNAL_LINKS.openApiCenter} target="_blank" rel="noopener noreferrer">
-                전체 데이터는 개발자센터에서<span className="sr-only"> (새 창)</span><Icon name="external" size={18} />
+                개발자센터에서 전체 받기<span className="sr-only"> (새 창)</span><Icon name="external" size={22} />
               </a>
             )}
           </div>
@@ -133,8 +132,12 @@ export function DataDetail() {
 
         {needsCrisisHelpline(data.sys_tbl_id) && <CrisisHelpline />}
 
-        {figures.length > 0 && (
-          <dl className="figures" aria-label="핵심 수치">
+        {charts.length > 0 && <BarChart key={data.id} charts={charts} figures={getFigures(rows, Infinity)} source={`${data.src_org_name}, ${updatedAt} 갱신`} />}
+      </div>
+
+      {figures.length > 0 && (
+        <div className="figures">
+          <dl className="wrap" aria-label="핵심 수치">
             {figures.map((figure) => (
               <div key={figure.item}>
                 <dt>{figure.year}년 {figure.item}</dt>
@@ -142,10 +145,10 @@ export function DataDetail() {
               </div>
             ))}
           </dl>
-        )}
+        </div>
+      )}
 
-        {charts.length > 0 && <BarChart key={data.id} charts={charts} source={`출처 ${data.src_org_name}, ${updatedAt} 갱신`} />}
-
+      <div className="wrap">
         {data.visual_url && charts.length === 0 && (
           <section className="block" aria-labelledby="visual-title">
             <div className="block-head">
@@ -161,53 +164,48 @@ export function DataDetail() {
           </section>
         )}
 
-        <section className="block" aria-labelledby="table-title">
-          <div className="block-head">
-            <div>
-              <h2 id="table-title" className="section-title">데이터 미리보기</h2>
-              {rows.length > 0 && (
-                <p className="note">
-                  {rows.length}행을 불러왔습니다.{rows.length >= PREVIEW_LIMIT && ' 전체 자료가 아닐 수 있습니다.'} 표가 넓으면 옆으로 밀어 보세요.
-                </p>
-              )}
-            </div>
+        <div className="folds">
+          <details open={charts.length === 0}>
+            <summary><h2>표로 보기</h2>{rows.length > 0 && <span>{rows.length}행{rows.length >= PREVIEW_LIMIT && ', 전체 자료가 아닐 수 있습니다'}</span>}<Icon name="chevron" size={28} /></summary>
             {data.visual_url && charts.length > 0 && (
               <a className="text-link" href={data.visual_url} target="_blank" rel="noopener noreferrer">분석 화면 열기 (새 창)</a>
             )}
-          </div>
-          {preview.loading ? (
-            <Loading>표를 불러오는 중입니다.</Loading>
-          ) : preview.error && preview.errorStatus !== 404 ? (
-            <ErrorState message="표를 불러오지 못했습니다." onRetry={preview.refetch} />
-          ) : rows.length === 0 ? (
-            <p className="state">미리 볼 수 있는 행이 없습니다. 아래 자료 정보에서 제공 기관을 확인해 주세요.</p>
-          ) : (
-            <div className="table-box" tabIndex={0} role="region" aria-label={`${data.title} 미리보기 표`}>
-              <table className="table">
-                <caption className="sr-only">{data.title} {rows.length}행</caption>
-                <thead>
-                  <tr>{columns.map((column) => <th key={column.key} scope="col" className={column.isNumber ? 'right' : undefined}>{column.label}</th>)}</tr>
-                </thead>
-                <tbody>
-                  {rows.map((row, i) => (
-                    <tr key={i}>
-                      {columns.map((column) => (
-                        <td key={column.key} className={column.isNumber ? 'right' : undefined}>{formatCell(column, row[column.key])}</td>
+            {preview.loading ? (
+              <Loading>표를 불러오는 중입니다.</Loading>
+            ) : preview.error && preview.errorStatus !== 404 ? (
+              <ErrorState message="표를 불러오지 못했습니다." onRetry={preview.refetch} />
+            ) : rows.length === 0 ? (
+              <p className="state">미리 볼 수 있는 행이 없습니다. 아래 자료 정보에서 제공 기관을 확인해 주세요.</p>
+            ) : (
+              <>
+                {tableColumns.length > 3 && <p className="table-hint">표를 옆으로 밀면 나머지 칸이 보입니다.</p>}
+                <div className="table-box" tabIndex={0} role="region" aria-label={`${data.title} 미리보기 표`}>
+                  <table className="table">
+                    <caption className="sr-only">{data.title} {rows.length}행</caption>
+                    <thead>
+                      <tr>{tableColumns.map((column) => <th key={column.key} scope="col" className={column.isNumber ? 'right' : undefined}>{column.label}</th>)}</tr>
+                    </thead>
+                    <tbody>
+                      {rows.map((row, i) => (
+                        <tr key={i}>
+                          {tableColumns.map((column) => (
+                            <td key={column.key} className={column.isNumber ? 'right' : undefined}>{formatCell(column, row[column.key])}</td>
+                          ))}
+                        </tr>
                       ))}
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          )}
-        </section>
-
-        <section className="block" aria-labelledby="info-title">
-          <div className="block-head"><h2 id="info-title" className="section-title">자료 정보</h2></div>
-          <dl className="info">
-            {info.map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}
-          </dl>
-        </section>
+                    </tbody>
+                  </table>
+                </div>
+              </>
+            )}
+          </details>
+          <details open={rows.length === 0}>
+            <summary><h2>자료 정보</h2><span>{data.src_org_name}, {updatedAt} 갱신</span><Icon name="chevron" size={28} /></summary>
+            <dl className="info">
+              {info.map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}
+            </dl>
+          </details>
+        </div>
       </div>
     </Layout>
   );

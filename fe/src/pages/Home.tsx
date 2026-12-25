@@ -1,22 +1,23 @@
 import { Link, useNavigate } from 'react-router-dom';
-import { DATA_TYPE_CONSTANTS, SELF_CHECK_CONSTANTS, THEME_CONSTANTS, type ThemeCode } from '@iitp-dabt-platform/common';
-import { useLatestData, useThemeCounts, useTypeCounts } from '../api/hooks';
+import { SELF_CHECK_CONSTANTS, THEME_CONSTANTS, type ThemeCode } from '@iitp-dabt-platform/common';
+import { ALL_POLICIES, useDataSearch, useFacilities, usePolicies, useProviders, useThemeCounts } from '../api/hooks';
+import { AskBox } from '../components/home/AskBox';
 import { HomeFigure } from '../components/home/HomeFigure';
-import { SlopeRoute } from '../components/home/SlopeRoute';
+import { Waves } from '../components/home/Waves';
 import { Layout } from '../components/layout/Layout';
 import { ErrorState } from '../components/ui/ErrorState';
 import { Icon } from '../components/ui/Icon';
 import { SearchBox } from '../components/ui/SearchBox';
-import { SuggestedWords } from '../components/ui/SuggestedWords';
 import { Loading } from '../components/ui/Spinner';
-import { EXTERNAL_LINKS, getDataDetailPath, getDataListPath, ROUTE_PATHS } from '../routes';
-import { getSelfCheckMinutes } from '../utils/selfCheck';
+import { EXTERNAL_LINKS, getDataDetailPath, getDataListPath, getSupportGroupPath, getSupportPath, getVoiceUrl, ROUTE_PATHS } from '../routes';
+import { formatDisplayDate } from '../utils/format';
+import { groupPolicies } from '../utils/policy';
 import { publicAsset } from '../utils/publicAsset';
+import { getSelfCheckMinutes } from '../utils/selfCheck';
 
-const LATEST_COUNT = 6;
-
-/** 정책 상담 첫 화면에 있는 질문 예시와 같은 문장 */
-const QUESTIONS = ['활동지원서비스는 누가 받을 수 있나요?', '장애인연금은 어떻게 신청하나요?', '보조기기 지원이 있나요?'];
+const LATEST = { sort: 'recent', page: 1, pageSize: 3 } as const;
+/** 건수만 필요할 때 */
+const COUNT_ONLY = { page: 1, pageSize: 1 };
 
 const THEME_NOTES: Record<ThemeCode, string> = {
   phys: '건강, 보조기기, 등록 현황',
@@ -27,137 +28,123 @@ const THEME_NOTES: Record<ThemeCode, string> = {
 
 export function Home() {
   const navigate = useNavigate();
+  const policies = usePolicies(ALL_POLICIES);
+  const providers = useProviders(COUNT_ONLY);
+  const facilities = useFacilities(COUNT_ONLY);
   const themes = useThemeCounts();
-  const types = useTypeCounts();
-  const latest = useLatestData(LATEST_COUNT);
+  const latest = useDataSearch(LATEST);
 
   const themeCounts = themes.data as Record<string, number> | null;
-  const typeCounts = types.data as Record<string, number> | null;
   const total = themeCounts && THEME_CONSTANTS.ALL_CODES.reduce((sum, code) => sum + (themeCounts[code] ?? 0), 0);
-
-  const more = [
-    {
-      to: ROUTE_PATHS.SELF_CHECK_START,
-      name: '자립 진단',
-      desc: `${SELF_CHECK_CONSTANTS.TOTAL_QUESTIONS.SELF_CHECK}문항에 답하면 네 영역의 자립 수준이 나옵니다. 약\u00a0${getSelfCheckMinutes()}분 걸립니다.`
-    },
-    { to: ROUTE_PATHS.SELF_CHECK_MORE, name: '지원 정보', desc: '지원 정책과 도와주는 기관, 전동보장구 충전기 위치를 찾습니다.' },
-    { to: EXTERNAL_LINKS.employment, external: true, name: '일자리 찾기', desc: '장애인 채용 정보를 모은 구인구직 사이트로 갑니다.' }
-  ].filter((item) => item.to);
+  const groups = groupPolicies(policies.data?.items ?? []);
 
   return (
-    <Layout hideHeaderSearch>
+    <Layout>
       <section className="hero" aria-labelledby="home-title">
-        <div className="wrap hero-in">
-          <div className="hero-text">
-            <h1 id="home-title">자립 데이터와<br />지원 제도 찾기</h1>
-            <p className="lead">
-              이동, 고용, 생활 통계{total ? ` ${total}건` : ''}을 살펴보고<br />내 상황에 맞는 지원 제도를 확인합니다.
-            </p>
-            <SearchBox id="home-search" className="hero-search" label="데이터 검색" onSearch={(q) => navigate(getDataListPath({ q }))} />
-            <SuggestedWords />
-          </div>
+        <div className="wrap">
+          <h1 id="home-title">어떤 지원이 <span className="keep">필요하세요?</span></h1>
+          {EXTERNAL_LINKS.policyAssistant && <AskBox />}
+          <ul className="hero-groups" aria-label="지원 정보 묶음">
+            {groups.map((group) => (
+              <li key={group.code}><Link to={getSupportGroupPath(group.code)}>{group.name} <b>{group.policies.length}</b></Link></li>
+            ))}
+            <li className="hero-all"><Link to={ROUTE_PATHS.SELF_CHECK_MORE}>지원{policies.data ? ` ${policies.data.total}건` : ' 정보'} 모두 보기</Link></li>
+          </ul>
         </div>
-        <img className="hero-art" src={publicAsset('/walk-a.png')} alt="" width={1087} height={574} />
+        <div className="walkers" aria-hidden="true">
+          <img className="walkers-b" src={publicAsset('/walk-b.png')} alt="" width={904} height={574} />
+          <img src={publicAsset('/walk-a.png')} alt="" width={1087} height={574} />
+        </div>
       </section>
 
-      <div className="wrap">
-        <section className="home-section" aria-labelledby="home-todo">
-          <h2 id="home-todo" className="sr-only">할 수 있는 일</h2>
-          {(EXTERNAL_LINKS.routeGuide || EXTERNAL_LINKS.policyAssistant) && (
-            <div className="lead-todo">
-              {EXTERNAL_LINKS.routeGuide && (
-                <a href={EXTERNAL_LINKS.routeGuide} target="_blank" rel="noopener noreferrer">
-                  <strong>길 찾기<span className="sr-only"> (새 창)</span><Icon name="external" size={26} /></strong>
-                  <span className="desc">경사와 계단을 확인하고 걷는 길을 안내받습니다. 지금은 안양에서 쓸 수 있습니다.</span>
-                  <SlopeRoute />
-                </a>
-              )}
-              {EXTERNAL_LINKS.policyAssistant && (
-                <a href={EXTERNAL_LINKS.policyAssistant} target="_blank" rel="noopener noreferrer">
-                  <strong>정책 묻기<span className="sr-only"> (새 창)</span><Icon name="external" size={26} /></strong>
-                  <span className="desc">받을 수 있는 지원과 신청 방법을 말이나 글로 물어봅니다.</span>
-                  <span className="asks">
-                    <span className="sr-only">질문 예시: </span>
-                    {QUESTIONS.map((question) => <span key={question}>{question}</span>)}
-                  </span>
-                </a>
-              )}
-            </div>
-          )}
-          <ul className="more-todo">
-            {more.map((item) => {
-              const body = (
-                <>
-                  <strong>{item.name}{item.external && <span className="sr-only"> (새 창)</span>}<Icon name={item.external ? 'external' : 'right'} size={20} /></strong>
-                  <span className="desc">{item.desc}</span>
-                </>
-              );
-              return (
-                <li key={item.name}>
-                  {item.external
-                    ? <a href={item.to} target="_blank" rel="noopener noreferrer">{body}</a>
-                    : <Link to={item.to!}>{body}</Link>}
-                </li>
-              );
-            })}
-          </ul>
-        </section>
-
-        <HomeFigure />
-
-        <section className="home-section side" aria-labelledby="home-themes">
-          <div className="side-head">
-            <h2 id="home-themes" className="section-title">주제별 데이터</h2>
-            {total ? <p className="note">전체 {total}건</p> : null}
-          </div>
-          <div>
-            <ul className="rows">
-              {THEME_CONSTANTS.ALL_CODES.map((code) => (
-                <li key={code}>
-                  <Link className="theme-row" to={getDataListPath({ themes: code })}>
-                    <strong>{THEME_CONSTANTS.THEMES[code].name}</strong>
-                    <span className="desc">{THEME_NOTES[code]}</span>
-                    {themeCounts && <b>{themeCounts[code] ?? 0}<small>건</small></b>}
-                  </Link>
-                </li>
-              ))}
-            </ul>
-            <div className="type-line">
-              {DATA_TYPE_CONSTANTS.ALL_CODES.map((code) => (
-                <Link key={code} to={getDataListPath({ types: code })}>
-                  {DATA_TYPE_CONSTANTS.DATA_TYPES[code].name}{typeCounts ? ` ${typeCounts[code] ?? 0}건` : ''}
-                </Link>
-              ))}
-            </div>
-          </div>
-        </section>
-
-        {!(latest.data && latest.data.length === 0) && (
-          <section className="home-section side" aria-labelledby="home-latest">
-            <div className="side-head">
-              <h2 id="home-latest" className="section-title">최근 바뀐 데이터</h2>
-              <Link className="text-link" to={ROUTE_PATHS.DATA_LIST}>전체 데이터 보기</Link>
-            </div>
-            <div>
-              {latest.loading && <Loading />}
-              {latest.error && <ErrorState message="최근 데이터를 불러오지 못했습니다." onRetry={latest.refetch} />}
-              {latest.data && (
-                <ul className="rows">
-                  {latest.data.map((item) => (
-                    <li key={item.id}>
-                      <Link className="recent-row" to={getDataDetailPath(item.id)}>
-                        <strong>{item.title}</strong>
-                        <span>{DATA_TYPE_CONSTANTS.DATA_TYPES[item.data_type]?.name}</span>
-                      </Link>
-                    </li>
-                  ))}
-                </ul>
-              )}
+      <div className="doors">
+        {EXTERNAL_LINKS.routeGuide && (
+          <section className="door-map" aria-labelledby="home-route">
+            <img src={publicAsset('/map-route.webp')} alt="" width={1000} height={640} />
+            <small>© OpenStreetMap contributors</small>
+            <div className="door-card">
+              <h2 id="home-route" className="big-title">계단 없는 길 찾기</h2>
+              <p>경사와 계단을 미리 보고 출발합니다. <span className="keep">지금은 안양에서 쓸 수 있습니다.</span></p>
+              <a className="btn btn--main" href={EXTERNAL_LINKS.routeGuide} target="_blank" rel="noopener noreferrer">
+                길 찾기 열기<span className="sr-only"> (새 창)</span><Icon name="external" size={22} />
+              </a>
             </div>
           </section>
         )}
+        {EXTERNAL_LINKS.policyAssistant && (
+          <section className="door-voice" aria-labelledby="home-voice">
+            <Waves />
+            <h2 id="home-voice" className="big-title">말로 물어보기</h2>
+            <p>통화하듯 말하면 바로 답합니다.</p>
+            <p className="door-quote">“장애인연금은<br />어떻게 신청하나요?”</p>
+            <a className="btn btn--white" href={getVoiceUrl()} target="_blank" rel="noopener noreferrer">
+              상담 시작<span className="sr-only"> (새 창)</span><Icon name="mic" size={22} />
+            </a>
+          </section>
+        )}
       </div>
+
+      <section className="check-door" aria-labelledby="home-check">
+        <div className="wrap">
+          <h2 id="home-check">무엇부터 챙길지<br />{getSelfCheckMinutes()}분이면 압니다</h2>
+          <p>{SELF_CHECK_CONSTANTS.TOTAL_QUESTIONS.SELF_CHECK}문항에 답하면 네 영역의 자립 수준과 맞는 지원을 보여 드립니다.</p>
+          <Link className="btn btn--ink" to={ROUTE_PATHS.SELF_CHECK_START}>자립 진단 시작<Icon name="right" size={22} /></Link>
+          <img src={publicAsset('/walk-b-walker.png')} alt="" width={378} height={574} />
+        </div>
+      </section>
+
+      <ul className="wrap places">
+        <li><Link to={getSupportPath('providers')}>
+          {providers.data && <b>{providers.data.total}</b>}
+          <span><strong>도와주는 기관</strong>안양 지역 서비스 제공 기관</span>
+        </Link></li>
+        <li><Link to={getSupportPath('facilities')}>
+          {facilities.data && <b>{facilities.data.total}</b>}
+          <span><strong>전동보장구 충전기</strong>안양 지역 설치 장소와 시간</span>
+        </Link></li>
+        {EXTERNAL_LINKS.employment && (
+          <li><a href={EXTERNAL_LINKS.employment} target="_blank" rel="noopener noreferrer">
+            <Icon name="external" size={64} />
+            <span><strong>일자리 찾기<span className="sr-only"> (새 창)</span></strong>장애인 구인구직 사이트로 이동</span>
+          </a></li>
+        )}
+      </ul>
+
+      <HomeFigure />
+
+      <section aria-labelledby="home-data">
+        <div className="wrap data-door">
+          <h2 id="home-data" className="big-title">데이터{total ? ` ${total}건` : ''}</h2>
+          <SearchBox id="home-search" label="데이터 검색" hideLabel onSearch={(q) => navigate(getDataListPath({ q }))} />
+        </div>
+        <ul className="themes">
+          {THEME_CONSTANTS.ALL_CODES.map((code) => (
+            <li key={code} className={`theme theme--${code}`} style={{ flexGrow: themeCounts?.[code] || 1 }}>
+              <Link to={getDataListPath({ themes: code })}>
+                {themeCounts && <b>{themeCounts[code] ?? 0}<span className="sr-only">건</span></b>}
+                <span><strong>{THEME_CONSTANTS.THEMES[code].name}</strong>{THEME_NOTES[code]}</span>
+              </Link>
+            </li>
+          ))}
+        </ul>
+        {latest.data?.items.length !== 0 && (
+          <div className="wrap fresh">
+            <h3>새로 바뀐 자료</h3>
+            {latest.loading && !latest.data && <Loading />}
+            {latest.error && <ErrorState message="최근 데이터를 불러오지 못했습니다." onRetry={latest.refetch} />}
+            {latest.data && (
+              <ul>
+                {latest.data.items.map((item) => (
+                  <li key={item.id}>
+                    <Link to={getDataDetailPath(item.id)}>{item.title}</Link>
+                    <span>{item.src_org_name}, {formatDisplayDate(item.src_latest_chn_dt)}</span>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+        )}
+      </section>
     </Layout>
   );
 }

@@ -1,3 +1,4 @@
+import { getFieldName, isHiddenField } from './fieldNames';
 import { formatPreviewNumber } from './format';
 
 /** 데이터 미리보기 한 행. 기초(통계) 데이터만 아래 열 구성을 따른다. */
@@ -39,8 +40,40 @@ export function getColumns(rows: PreviewRow[], isBasic: boolean): PreviewColumn[
   return BASIC_COLUMNS.filter(([key]) => rows.some((row) => text(row[key]) !== '')).map(([key, label]) => ({ key, label, isNumber: key === 'data' }));
 }
 
+/** 화면에 그릴 표의 열. 내려받는 파일은 원래 열을 모두 담고, 화면에서는 읽을 거리가 있는 열만 보인다. */
+export function getTableColumns(rows: PreviewRow[], isBasic: boolean): PreviewColumn[] {
+  const columns = getColumns(rows, isBasic).filter(({ key }) => rows.some((row) => text(row[key]) !== ''));
+  if (!columns.some((column) => column.isNumber)) {
+    const named = columns.filter(({ key }) => !isHiddenField(key)).map((column) => ({ ...column, label: getFieldName(column.key) }));
+    return named.length > 0 ? named : columns;
+  }
+
+  /** 모든 행의 값이 같으면 그 값 */
+  const only = (key: string) => {
+    const values = new Set(rows.map((row) => text(row[key])));
+    return values.size === 1 ? text(rows[0][key]) : '';
+  };
+  // '장애유형별'이 줄마다 되풀이되지 않게 열 이름으로 올린다
+  const labels: Record<string, string> = {};
+  const lifted = new Set<string>(['lstChnDe']);
+  for (const [name, objectName] of DIMENSIONS) {
+    const label = only(objectName).replace(/별$/, '');
+    if (!label) continue;
+    labels[name] = label;
+    lifted.add(objectName);
+  }
+  const unit = only('unitNm');
+  const item = only('itmNm');
+  if (unit) lifted.add('unitNm');
+  if (item) lifted.add('itmNm');
+  labels.data = `${item || '값'}${unit && ` (${unit})`}`;
+  return columns.filter(({ key }) => !lifted.has(key)).map((column) => ({ ...column, label: labels[column.key] ?? column.label }));
+}
+
 export function formatCell(column: PreviewColumn, value: unknown): string {
   if (value === null || value === undefined || value === '') return '-';
+  if (/_yn$/i.test(column.key)) return value === 'Y' ? '있음' : value === 'N' ? '없음' : String(value);
+  if (typeof value === 'boolean') return value ? '제공' : '-';
   if (RAW_VALUE_KEY.test(column.key)) return String(value);
   return formatPreviewNumber(value, column.isNumber);
 }
@@ -116,10 +149,11 @@ export function getCharts(rows: PreviewRow[], isComplete: boolean): Chart[] {
       break;
     }
   }
-  return charts;
+  // 규모가 달라도 견줄 수 있는 비율을 먼저 보인다
+  return charts.sort((a, b) => Number(b.unit === '%') - Number(a.unit === '%'));
 }
 
-/** 화면에 보이는 표를 그대로 CSV 로 만든다. 맨 앞 BOM 은 엑셀에서 한글이 깨지지 않게 한다. */
+/** 받은 행을 CSV 로 만든다. 맨 앞 BOM 은 엑셀에서 한글이 깨지지 않게 한다. */
 export function toCsv(columns: PreviewColumn[], rows: PreviewRow[]): string {
   const cell = (value: unknown) => {
     const raw = value === null || value === undefined ? '' : String(value);

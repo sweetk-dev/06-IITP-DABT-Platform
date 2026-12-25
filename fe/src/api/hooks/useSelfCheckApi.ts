@@ -1,5 +1,6 @@
 import { selfCheckService } from '../services';
 import { useQuery } from './useQuery';
+import { PAGINATION_CONSTANTS } from '@iitp-dabt-platform/common';
 import type {
   SelfCheckFacilitiesQuery,
   SelfCheckPoliciesQuery,
@@ -11,6 +12,9 @@ import type {
 export function useRecommendations(params: SelfCheckRecommendationsQuery | null) {
   return useQuery(params && JSON.stringify(params), () => selfCheckService.getRecommendations(params!));
 }
+
+/** 지원 제도는 수가 많지 않아 한 번에 받아 화면에서 묶고 거른다 */
+export const ALL_POLICIES = { page: 1, pageSize: PAGINATION_CONSTANTS.MAX_PAGE_SIZE };
 
 export function usePolicies(params: SelfCheckPoliciesQuery | null) {
   return useQuery(params && JSON.stringify(params), () => selfCheckService.getPolicies(params!), true);

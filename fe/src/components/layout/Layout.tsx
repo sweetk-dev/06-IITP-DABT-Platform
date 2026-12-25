@@ -10,18 +10,16 @@ interface LayoutProps {
   children: ReactNode;
   /** 브라우저 탭 제목. 비우면 사이트 이름만 쓴다. */
   pageTitle?: string;
-  /** 홈에서는 본문의 큰 검색칸을 쓰므로 머리의 검색칸을 숨긴다 */
-  hideHeaderSearch?: boolean;
 }
 
 const NAV_ITEMS = [
-  { label: '데이터 찾기', to: ROUTE_PATHS.DATA_LIST, match: (path: string) => path.startsWith('/data') },
+  { label: '지원 정보', to: ROUTE_PATHS.SELF_CHECK_MORE, match: (path: string) => path === ROUTE_PATHS.SELF_CHECK_MORE },
   {
     label: '자립 진단',
     to: ROUTE_PATHS.SELF_CHECK_START,
     match: (path: string) => path.startsWith('/self-check') && path !== ROUTE_PATHS.SELF_CHECK_MORE
   },
-  { label: '지원 정보', to: ROUTE_PATHS.SELF_CHECK_MORE, match: (path: string) => path === ROUTE_PATHS.SELF_CHECK_MORE },
+  { label: '데이터', to: ROUTE_PATHS.DATA_LIST, match: (path: string) => path.startsWith('/data') },
   { label: '사이트 소개', to: ROUTE_PATHS.INFO, match: (path: string) => path === ROUTE_PATHS.INFO }
 ];
 
@@ -55,11 +53,11 @@ export function SkipLink() {
   );
 }
 
-export function Layout({ children, pageTitle, hideHeaderSearch = false }: LayoutProps) {
+export function Layout({ children, pageTitle }: LayoutProps) {
   useDocumentTitle(pageTitle);
   useFocusMain();
   const location = useLocation();
-  // 좁은 화면에서 머리 아래로 펼치는 칸
+  // 머리 아래로 펼치는 칸. 메뉴는 좁은 화면에서만 쓴다.
   const [panel, setPanel] = useState<'menu' | 'search' | null>(null);
   const menuButtonRef = useRef<HTMLButtonElement>(null);
   const searchButtonRef = useRef<HTMLButtonElement>(null);
@@ -82,12 +80,11 @@ export function Layout({ children, pageTitle, hideHeaderSearch = false }: Layout
           <Link to={ROUTE_PATHS.HOME} className="head-name">{SITE_NAME}</Link>
           <MainNav />
           <div className="head-tools">
-            {!hideHeaderSearch && <HeaderSearch id="header-search" />}
             <button
               ref={searchButtonRef}
               type="button"
               className="icon-btn head-search-btn"
-              aria-label={panel === 'search' ? '검색 닫기' : '검색 열기'}
+              aria-label={panel === 'search' ? '데이터 검색 닫기' : '데이터 검색 열기'}
               aria-expanded={panel === 'search'}
               onClick={() => toggle('search')}
             >
@@ -118,13 +115,17 @@ export function Layout({ children, pageTitle, hideHeaderSearch = false }: Layout
 
       <footer className="foot">
         <div className="wrap foot-in">
+          <div>
+            <p className="foot-name">{SITE_NAME}</p>
+            <p>장애인 자립 지원 빅데이터 플랫폼</p>
+          </div>
           <ul>
             {NAV_ITEMS.map((item) => <li key={item.to}><Link to={item.to}>{item.label}</Link></li>)}
             {EXTERNAL_LINKS.openApiCenter && (
               <li><a href={EXTERNAL_LINKS.openApiCenter} target="_blank" rel="noopener noreferrer">개발자센터 (새 창)</a></li>
             )}
+            <li>© {new Date().getFullYear()} DABT</li>
           </ul>
-          <p>장애인 자립 지원 빅데이터 플랫폼<br />© {new Date().getFullYear()} DABT. All rights reserved.</p>
         </div>
       </footer>
     </div>

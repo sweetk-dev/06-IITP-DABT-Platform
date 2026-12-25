@@ -1,4 +1,5 @@
 import { FormEvent, useEffect, useState } from 'react';
+import { Icon } from './Icon';
 
 interface SearchBoxProps {
   id: string;
@@ -27,11 +28,11 @@ export function SearchBox({ id, label, hideLabel, defaultValue = '', className, 
           type="search"
           value={term}
           onChange={(e) => setTerm(e.target.value)}
-          placeholder="예: 휠체어, 일자리, 병원"
+          placeholder="휠체어, 일자리, 병원"
           autoComplete="off"
           enterKeyHint="search"
         />
-        <button type="submit">검색</button>
+        <button type="submit" aria-label="검색"><Icon name="search" size={26} /></button>
       </div>
     </form>
   );
