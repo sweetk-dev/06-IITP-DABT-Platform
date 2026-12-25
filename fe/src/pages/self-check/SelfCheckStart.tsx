@@ -1,57 +1,57 @@
-import { useEffect } from 'react';
-import { Link } from 'react-router-dom';
-import { ROUTE_PATHS, resetSelfCheckData } from '../App';
-import { SelfCheckLayout, SelfCheckContainer } from '../../components/self-check';
-import { SELF_CHECK_CONSTANTS } from '@iitp-dabt-platform/common';
+import { useState } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
+import { IDENTITY_QUESTIONS, SELF_CHECK_CONSTANTS } from '@iitp-dabt-platform/common';
+import { Layout } from '../../components/layout/Layout';
+import { ROUTE_PATHS } from '../../routes';
+import { getSelfCheckMinutes } from '../../utils/selfCheck';
+import { selfCheckStorage } from '../../utils/selfCheckStorage';
+import { publicAsset } from '../../utils/publicAsset';
 
-/**
- * 자가진단 시작 안내 화면.
- *
- * [2026-10 개편] — 안내 문구·문항 수 계산은 기존과 동일
- *  - 기존 <Link><button/></Link> (링크 안 버튼 중첩: 키보드 Tab 이 두 번 멈추고 스크린리더가 혼동)
- *    → 버튼 모양의 링크 하나(.cta-button.sc-start-button)
- *  - 600px 고정 폭(최소 400px) 버튼 → 최대 600px, 좁은 화면에서는 패널 폭에 맞춤
- *  - 강조 글자(#0090ff) → 대비 확보 토큰(.sc-highlight), h1 안의 div(문법 오류) → fragment
- */
+/** 이 탭에 남은 답이 있으면 이어 갈 곳을 알려 준다 */
+function getResumePoint(): { to: string; message: string; action: string } | null {
+  if (selfCheckStorage.readResponses()) {
+    return { to: ROUTE_PATHS.SELF_CHECK_RESULT, message: '이 탭에서 마친 진단 결과가 있습니다.', action: '결과 보기' };
+  }
+  if (selfCheckStorage.readIdentity()) {
+    return { to: ROUTE_PATHS.SELF_CHECK_QUESTIONS, message: '진행하던 진단이 있습니다.', action: '이어서 하기' };
+  }
+  if (Object.keys(selfCheckStorage.readIdentityProgress().responses).length > 0) {
+    return { to: ROUTE_PATHS.SELF_CHECK_IDENTITY, message: '진행하던 진단이 있습니다.', action: '이어서 하기' };
+  }
+  return null;
+}
+
 export function SelfCheckStart() {
-  // 주소로 바로 들어오거나 새로고침한 경우에도 이전 답을 지우고 처음부터 시작한다
-  useEffect(() => {
-    resetSelfCheckData();
-  }, []);
+  const navigate = useNavigate();
+  const [resume] = useState(getResumePoint);
 
-  // Constants에서 계산된 값들
-  const totalQuestions = SELF_CHECK_CONSTANTS.TOTAL_QUESTIONS.SELF_CHECK;
-  const totalTimeMinutes = Math.round((totalQuestions * SELF_CHECK_CONSTANTS.TIME_PER_QUESTION) / 60);
-  
+  const startOver = () => {
+    selfCheckStorage.clear();
+    navigate(ROUTE_PATHS.SELF_CHECK_IDENTITY);
+  };
+
   return (
-    <SelfCheckLayout idPrefix="self-check-start" showBackButton={false}>
-      {/* Main Content Area - SelfCheckContainer 사용 */}
-      <SelfCheckContainer 
-        title={
-          <>
-            자립 수준 자가 진단을 시작합니다.<br />
-            자가 진단 문항은 총{' '}
-            <span className="sc-highlight">{totalQuestions}개</span>로, 약{' '}
-            <span className="sc-highlight">{totalTimeMinutes}분</span> 정도 소요됩니다.
-          </>
-        }
-        subtitle={
-          <>
-            테스트는 {Object.keys(SELF_CHECK_CONSTANTS.QUESTIONS_PER_AREA).length}개 영역으로 구성되어 있으며<br />
-            각 문항에 대해 {SELF_CHECK_CONSTANTS.SCORE.MIN}(전혀 아니다) ~ {SELF_CHECK_CONSTANTS.SCORE.MAX}(매우 그렇다) 중<br />
-            하나를 선택해 주세요.
-          </>
-        }
-      >
-        {/* Start Button — 버튼 모양 링크 */}
-        <Link
-          to={ROUTE_PATHS.SELF_CHECK_IDENTITY}
-          id="self-check-start-button"
-          className="cta-button sc-start-button"
-        >
-          자가 진단 시작하기
-        </Link>
-      </SelfCheckContainer>
-    </SelfCheckLayout>
+    <Layout pageTitle="자립 진단">
+      <div className="wrap start">
+        <div className="start-text">
+          <h1 className="title">자립 수준 자가진단</h1>
+          <ul className="start-list">
+            <li>본인 확인 {IDENTITY_QUESTIONS.length}문항과 진단 {SELF_CHECK_CONSTANTS.TOTAL_QUESTIONS.SELF_CHECK}문항에 답합니다.</li>
+            <li>약 {getSelfCheckMinutes()}분 걸립니다.</li>
+            <li>이전 문항으로 돌아가 답을 바꿀 수 있습니다.</li>
+          </ul>
+          <p className="note">답변은 서버에 저장하지 않고 이 브라우저 탭에만 잠시 둡니다. 탭을 닫으면 지워집니다.</p>
+          {resume && <p className="resume">{resume.message}</p>}
+          <div className="start-act">
+            {resume && <Link className="btn btn--main" to={resume.to}>{resume.action}</Link>}
+            <button type="button" className={resume ? 'btn' : 'btn btn--main'} onClick={startOver}>
+              {resume ? '처음부터 하기' : '진단 시작'}
+            </button>
+          </div>
+        </div>
+        <img className="start-art" src={publicAsset('/walk-b.png')} alt="" width={904} height={574} />
+      </div>
+      <div className="floor" />
+    </Layout>
   );
 }
