@@ -339,6 +339,8 @@ mark { background: var(--c-yellow); color: var(--c-text); }
 .ask button svg { display: none; }
 .ask button:hover { background: var(--c-blue-dark); }
 
+.ask-note { margin-top: 12px; text-wrap: pretty; color: var(--c-sub); font-size: 1.0625rem; font-weight: 500; line-height: 1.5; }
+
 .hero-groups { display: flex; flex-wrap: wrap; gap: 0 26px; margin-top: 14px; }
 .hero-groups a { display: inline-flex; align-items: center; gap: 6px; min-height: 48px; font-size: 1.1875rem; font-weight: 800; letter-spacing: -0.03em; text-decoration-thickness: 3px; text-underline-offset: 7px; }
 .hero-groups a:hover { color: var(--c-blue); }
@@ -356,6 +358,8 @@ mark { background: var(--c-yellow); color: var(--c-text); }
 .door h2 { line-height: 1.1; }
 .door p { margin: 18px 0 26px; font-size: 1.3125rem; font-weight: 600; line-height: 1.55; }
 .door .wrap, .door-text { position: relative; }
+
+.door p.door-note { margin: 16px 0 0; font-size: 1.0625rem; text-wrap: balance; }
 
 .door--route { min-height: 640px; background: var(--c-sky); }
 .door--route .wrap { padding-top: 84px; }
@@ -477,7 +481,7 @@ input::placeholder { color: var(--c-hint); opacity: 1; }
   .door { display: flex; flex-direction: column; }
   .door .wrap, .door-text { z-index: 1; }
   .door .closeup { position: relative; order: 1; flex: none; margin-top: auto; }
-  .door--route .wrap { margin-bottom: -60px; }
+  .door--route .wrap { margin-bottom: -36px; }
   .door--route .closeup { left: 10px; width: 100%; height: 330px; }
   .doors .door { min-height: 540px; }
   .doors h2 { font-size: clamp(2.5rem, 12.4vw, 5rem); }
