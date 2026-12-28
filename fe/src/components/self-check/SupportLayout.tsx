@@ -6,7 +6,7 @@ import { groupPolicies, SUPPORT_GROUPS } from '../../utils/policy';
 import { Closeup } from '../ui/Closeup';
 import { Icon } from '../ui/Icon';
 
-const COUNT_ONLY = { page: 1, pageSize: 1 };
+const COUNT_ONLY = { page: 0, pageSize: 1 };
 
 /** 묶음마다 머리에 크게 보이는 그림 */
 const ART: Record<string, Parameters<typeof Closeup>[0]> = {

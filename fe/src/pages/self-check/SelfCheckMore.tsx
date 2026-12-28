@@ -90,7 +90,7 @@ export function SelfCheckMore() {
   const { name, desc } = group ?? KINDS[menu];
   const page = Math.max(1, Math.floor(Number(params.get('page'))) || 1);
 
-  const paging = { page, pageSize: PAGE_SIZE };
+  const paging = { page: page - 1, pageSize: PAGE_SIZE }; // 주소와 단추는 1쪽부터, API 는 0쪽부터 센다
   const providers = useProviders(menu === 'providers' ? paging : null);
   const facilities = useFacilities(menu === 'facilities' ? paging : null);
   const current = menu === 'providers' ? providers : facilities;
