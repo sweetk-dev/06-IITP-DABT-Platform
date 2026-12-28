@@ -286,10 +286,8 @@ VITE_BASE=/hub/
 VITE_API_BASE_URL=/hub
 VITE_API_TIMEOUT=10000
 VITE_API_DATA_PREVIEW_LIMIT=10
-VITE_VISUAL_TOOL=http://<SERVER_HOST>:visual-tool-port/
 VITE_EMPLOYMENT_SITE_URL=https://www.ablejob.co.kr/
 VITE_OPEN_API_CENTER_URL=http://<SERVER_HOST>/adm/
-VITE_OPEN_API_CENTER_ABOUT_URL=http://<SERVER_HOST>/adm/about
 ```
 
 **중요 설정 설명:**
@@ -306,10 +304,8 @@ export VITE_BASE=/hub/
 export VITE_API_BASE_URL=/hub
 export VITE_API_TIMEOUT=10000
 export VITE_API_DATA_PREVIEW_LIMIT=10
-export VITE_VISUAL_TOOL=http://<SERVER_HOST>:visual-tool-port/
 export VITE_EMPLOYMENT_SITE_URL=https://www.ablejob.co.kr/
 export VITE_OPEN_API_CENTER_URL=http://<SERVER_HOST>/adm/
-export VITE_OPEN_API_CENTER_ABOUT_URL=http://<SERVER_HOST>/adm/about
 ```
 
 ### 1.5 빌드
@@ -723,10 +719,8 @@ VITE_BASE=/hub/
 VITE_API_BASE_URL=/hub
 VITE_API_TIMEOUT=10000
 VITE_API_DATA_PREVIEW_LIMIT=10
-VITE_VISUAL_TOOL=http://실행서버IP:visual-tool-port/
 VITE_EMPLOYMENT_SITE_URL=https://www.ablejob.co.kr/
 VITE_OPEN_API_CENTER_URL=http://실행서버IP/adm/
-VITE_OPEN_API_CENTER_ABOUT_URL=http://실행서버IP/adm/about
 ```
 
 나머지는 단독 설치 가이드 섹션 2.1 참조

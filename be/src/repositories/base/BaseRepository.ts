@@ -124,9 +124,9 @@ export abstract class BaseRepository<T extends Model> {
     }
   }
 
-  // 검색 메서드
+  // 검색 메서드 — searchTerms 의 바깥 배열(낱말)은 모두, 안쪽 배열(비슷한 말)은 하나 이상 맞아야 한다
   async search(options: {
-    searchQuery?: string;
+    searchTerms?: string[][];
     searchFields: string[];
     where?: WhereOptions;
     page: number;
@@ -137,21 +137,21 @@ export abstract class BaseRepository<T extends Model> {
     transaction?: Transaction;
   }): Promise<{ data: T[]; totalItems: number }> {
     try {
-      const { searchQuery, searchFields, where, page, pageSize, order, attributes, include, transaction } = options;
+      const { searchTerms, searchFields, where, page, pageSize, order, attributes, include, transaction } = options;
       const offset = page * pageSize;
 
       let searchWhere = where || {};
 
-      if (searchQuery && searchFields.length > 0) {
-        const searchConditions = searchFields.map(field => ({
-          [field]: {
-            [Op.iLike]: `%${searchQuery}%`,
-          },
+      if (searchTerms && searchTerms.length > 0 && searchFields.length > 0) {
+        const searchConditions = searchTerms.map(terms => ({
+          [Op.or]: terms.flatMap(term => searchFields.map(field => ({
+            [field]: { [Op.iLike]: `%${term}%` },
+          }))),
         }));
 
         searchWhere = {
           ...searchWhere,
-          [Op.or]: searchConditions,
+          [Op.and]: searchConditions,
         };
       }
 

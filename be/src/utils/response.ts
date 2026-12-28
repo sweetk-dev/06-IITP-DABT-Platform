@@ -1,6 +1,7 @@
 // 응답 포맷팅 유틸리티 - 완벽한 모듈화 (common 패키지 완전 활용)
 import { Response } from 'express';
 import { 
+  expandSearchTerms,
   ApiResponse, 
   PaginationRes, 
   PAGINATION_CONSTANTS 
@@ -137,14 +138,9 @@ export function buildDataOrder(orderBy: string, direction: 'ASC' | 'DESC'): [str
   return orderBy === 'data_id' ? [primary] : [primary, ['data_id', direction]];
 }
 
-// 검색 쿼리 처리 함수
-export function processSearchQuery(q?: string): string | null {
-  if (!q || q.trim().length === 0) {
-    return null;
-  }
-  
-  // SQL LIKE 패턴을 위한 이스케이프 처리
-  return q.trim().replace(/[%_]/g, '\\$&');
+// 검색어를 낱말별 "찾을 말" 목록으로 바꾸고 SQL LIKE 특수문자를 이스케이프한다
+export function processSearchTerms(q?: string): string[][] {
+  return expandSearchTerms(q).map(terms => terms.map(term => term.replace(/[\\%_]/g, '\\$&')));
 }
 
 // 필터 조건 처리 함수

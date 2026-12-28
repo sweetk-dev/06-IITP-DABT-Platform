@@ -8,6 +8,8 @@ export interface ApiState<T> {
   data: T | null;
   loading: boolean;
   error: string | null;
+  /** 오류 응답의 HTTP 상태 코드 (응답을 받지 못한 오류면 없음) */
+  errorStatus?: number;
 }
 
 // ============================================================================
