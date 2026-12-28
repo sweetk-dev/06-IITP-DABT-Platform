@@ -9,7 +9,7 @@ import { ErrorState } from '../components/ui/ErrorState';
 import { Icon } from '../components/ui/Icon';
 import { SearchBox } from '../components/ui/SearchBox';
 import { Loading } from '../components/ui/Spinner';
-import { EXTERNAL_LINKS, getDataDetailPath, getDataListPath, getSupportGroupPath, getSupportPath, getVoiceUrl, ROUTE_PATHS } from '../routes';
+import { EXTERNAL_LINKS, OPEN_SERVICE_NOTICE, getDataDetailPath, getDataListPath, getSupportGroupPath, getSupportPath, getVoiceUrl, ROUTE_PATHS } from '../routes';
 import { formatDisplayDate } from '../utils/format';
 import { groupPolicies, SUPPORT_GROUPS } from '../utils/policy';
 import { publicAsset } from '../utils/publicAsset';
@@ -66,6 +66,7 @@ export function Home() {
             <a className="btn btn--main" href={EXTERNAL_LINKS.routeGuide} target="_blank" rel="noopener noreferrer">
               길 찾기 열기<span className="sr-only"> (새 창)</span>
             </a>
+            <p className="door-note">{OPEN_SERVICE_NOTICE.route}</p>
           </div>
         </section>
       )}
@@ -80,6 +81,7 @@ export function Home() {
               <a className="btn btn--yellow" href={getVoiceUrl()} target="_blank" rel="noopener noreferrer">
                 상담 시작<span className="sr-only"> (새 창)</span>
               </a>
+              <p className="door-note">{OPEN_SERVICE_NOTICE.voice}</p>
             </div>
           </section>
         )}

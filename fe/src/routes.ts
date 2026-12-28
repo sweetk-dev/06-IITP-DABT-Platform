@@ -49,6 +49,13 @@ export const EXTERNAL_LINKS = {
   openApiCenter: import.meta.env.VITE_OPEN_API_CENTER_URL
 };
 
+/** 정책 상담과 길 찾기를 베타 테스트 동안 붙이는 안내 */
+export const OPEN_SERVICE_NOTICE = {
+  ask: '현재 베타 테스트 중입니다. 상담은 동시에 10명까지 이용할 수 있고, 주고받은 내용은 서비스 개선을 위해 저장될 수 있습니다.',
+  voice: '현재 베타 테스트 중입니다. 동시에 10명까지 이용할 수 있습니다.',
+  route: '현재 베타 테스트 중입니다. 동시에 10명까지 이용할 수 있습니다.'
+};
+
 /**
  * 정책 상담으로 질문을 넘기는 주소.
  * 질문에 건강이나 형편이 적힐 수 있어 서버 기록에 남지 않는 # 뒤에 붙인다.
