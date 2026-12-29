@@ -15,9 +15,9 @@ import { groupPolicies, SUPPORT_GROUPS } from '../utils/policy';
 import { publicAsset } from '../utils/publicAsset';
 import { getSelfCheckMinutes } from '../utils/selfCheck';
 
-const LATEST = { sort: 'recent', page: 1, pageSize: 3 } as const;
+const LATEST = { sort: 'recent', page: 0, pageSize: 3 } as const;
 /** 건수만 필요할 때 */
-const COUNT_ONLY = { page: 1, pageSize: 1 };
+const COUNT_ONLY = { page: 0, pageSize: 1 };
 
 const THEME_NOTES: Record<ThemeCode, string> = {
   phys: '건강, 보조기기, 등록 현황',

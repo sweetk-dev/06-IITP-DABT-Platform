@@ -61,7 +61,7 @@ export function DataList() {
     themes: themes.join(',') || undefined,
     types: types.join(',') || undefined,
     sort,
-    page,
+    page: page - 1, // 주소와 단추는 1쪽부터, API 는 0쪽부터 센다
     pageSize: PAGE_SIZE
   });
   const themeCounts = useThemeCounts().data as Record<string, number> | null;
