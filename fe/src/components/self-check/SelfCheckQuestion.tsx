@@ -14,7 +14,6 @@ interface SelfCheckQuestionProps<V extends string | number> {
   options: ReadonlyArray<RadioOption<V>>;
   value: V | null | undefined;
   onChange: (value: V) => void;
-  scaleEnds?: [min: string, max: string];
   /** 답을 누르면 다음으로 넘어갈지 여부 */
   autoAdvance: boolean;
   nextText: ReactNode;
@@ -30,7 +29,7 @@ const ADVANCE_DELAY = 350;
  * 답을 누르면 다음 문항으로 넘어간다. 화살표 키로 고를 때와 마지막 문항에서는 넘어가지 않는다.
  */
 export function SelfCheckQuestion<V extends string | number>({
-  questionId, question, note, stepText, totalText, progress, variant, options, value, onChange, scaleEnds, autoAdvance, nextText, onPrevious, onNext
+  questionId, question, note, stepText, totalText, progress, variant, options, value, onChange, autoAdvance, nextText, onPrevious, onNext
 }: SelfCheckQuestionProps<V>) {
   const titleId = useId();
   const errorId = useId();
@@ -92,7 +91,6 @@ export function SelfCheckQuestion<V extends string | number>({
           onChange(next);
         }}
         onPick={handlePick}
-        ends={scaleEnds}
       />
       {autoAdvance && <p className="note check-tip">누르면 다음 문항으로 넘어갑니다.</p>}
       <div className="check-nav">
