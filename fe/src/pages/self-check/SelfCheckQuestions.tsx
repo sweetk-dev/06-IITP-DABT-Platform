@@ -11,14 +11,11 @@ import { SelfCheckLayout, SelfCheckQuestion } from '../../components/self-check'
 import { ROUTE_PATHS } from '../../routes';
 import { selfCheckStorage } from '../../utils/selfCheckStorage';
 
-const { MIN, MAX } = SELF_CHECK_CONSTANTS.SCORE;
-const SCALE_ENDS: [string, string] = ['전혀 아니다', '매우 그렇다'];
-
-/** 뜻이 정해진 양 끝에만 이름을 붙인다. 2~4 에 새 이름을 붙이면 척도의 뜻이 달라진다. */
-const SCALE_OPTIONS = Array.from({ length: MAX - MIN + 1 }, (_, i) => {
-  const value = MIN + i;
-  const end = value === MIN ? SCALE_ENDS[0] : value === MAX ? SCALE_ENDS[1] : '';
-  return { value, label: String(value), ariaLabel: end ? `${value} ${end}` : undefined };
+/** 1점부터 5점까지의 이름 */
+const SCALE_NAMES = ['전혀 아니다', '아니다', '보통이다', '그렇다', '매우 그렇다'];
+const SCALE_OPTIONS = SCALE_NAMES.map((name, i) => {
+  const value = SELF_CHECK_CONSTANTS.SCORE.MIN + i;
+  return { value, label: String(value), name, ariaLabel: `${value} ${name}` };
 });
 
 const STEPS = SELF_CHECK_AREA_ORDER.flatMap((area, areaIndex) =>
@@ -69,7 +66,6 @@ export function SelfCheckQuestions() {
         progress={(index + 1) / STEPS.length}
         variant="scale"
         options={SCALE_OPTIONS}
-        scaleEnds={SCALE_ENDS}
         value={responses[step.id]}
         onChange={(value) => setResponses((prev) => ({ ...prev, [step.id]: value }))}
         autoAdvance={!isLast}

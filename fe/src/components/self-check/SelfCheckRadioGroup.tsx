@@ -4,6 +4,8 @@ import { Icon } from '../ui/Icon';
 export interface RadioOption<V extends string | number> {
   value: V;
   label: string;
+  /** label 옆에 붙는 이름. 숫자 척도에서 쓴다. */
+  name?: string;
   /** 화면낭독기가 읽을 이름. 비우면 label 을 읽는다. */
   ariaLabel?: string;
 }
@@ -16,14 +18,12 @@ interface SelfCheckRadioGroupProps<V extends string | number> {
   describedBy?: string;
   /** 화살표 키가 아니라 직접 눌러 골랐을 때 */
   onPick?: () => void;
-  /** scale 의 양 끝 이름 */
-  ends?: [min: string, max: string];
   /** scale 은 숫자 척도, choice 는 글 목록 */
   variant: 'scale' | 'choice';
 }
 
 /** 하나만 고르는 답. Tab 으로 한 번 들어가고 화살표로 옮기며 고른다. */
-export function SelfCheckRadioGroup<V extends string | number>({ options, value, onChange, labelledBy, describedBy, onPick, ends, variant }: SelfCheckRadioGroupProps<V>) {
+export function SelfCheckRadioGroup<V extends string | number>({ options, value, onChange, labelledBy, describedBy, onPick, variant }: SelfCheckRadioGroupProps<V>) {
   const itemRefs = useRef<Array<HTMLButtonElement | null>>([]);
   const selectedIndex = options.findIndex((option) => option.value === value);
   const tabbableIndex = Math.max(selectedIndex, 0);
@@ -68,8 +68,7 @@ export function SelfCheckRadioGroup<V extends string | number>({ options, value,
           onKeyDown={(e) => handleKeyDown(e, index)}
         >
           <span>{option.label}</span>
-          {ends && index === 0 && <span>{ends[0]}</span>}
-          {ends && index === options.length - 1 && <span>{ends[1]}</span>}
+          {option.name && <span>{option.name}</span>}
           {index === selectedIndex && <Icon name="check" size={28} />}
         </button>
       ))}

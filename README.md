@@ -1,6 +1,6 @@
 # IITP DABT Platform
 
-![version](https://img.shields.io/badge/version-v1.6.2-blue)
+![version](https://img.shields.io/badge/version-v1.6.4-blue)
 
 IITP 장애인 데이터 탐색 및 활용 플랫폼 (Disability Data Access and Utilization Platform)
 
@@ -162,7 +162,7 @@ npm run build:common           # 공통 패키지 빌드
 
 ### 2. 자가진단
 - **본인 확인**: 장애인 여부, 성별, 장애등급, 연령대 확인
-- **자가진단 문항**: 4개 영역 35문항 자가진단
+- **자가진단 문항**: 4개 영역 35문항 자가진단. 1~5점 답에는 전혀 아니다, 아니다, 보통이다, 그렇다, 매우 그렇다를 함께 적는다(v1.6.4)
 - **이어서 답하기**: 답할 때마다 탭 단위 저장소에 저장해 새로고침해도 풀던 문항으로 돌아온다. 탭을 닫거나 처음부터 하기를 누르면 지워진다(v1.6.0)
 - **결과 분석**: 영역별 점수 및 미달 영역 분석
 - **정책 추천**: 진단 결과 기반 맞춤형 정책 추천
